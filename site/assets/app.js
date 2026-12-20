@@ -95,7 +95,7 @@
 
   // ---------- uPlot line charts ----------
   function destroyCharts() { while (charts.length) { const c = charts.pop(); try { c.u.destroy(); c.ro.disconnect(); } catch (e) {} } }
-  function lineChart(el, { t, series, log = false, bands = null, hlines = [], height = 300, yfmt = nf, rangeFrom = null }) {
+  function lineChart(el, { t, series, days = false, log = false, bands = null, hlines = [], height = 300, yfmt = nf, rangeFrom = null }) {
     const text2 = css("--text3"), grid = css("--line");
     const font = `12px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif`;
     const opts = {
@@ -103,7 +103,7 @@
       legend: { show: false },
       scales: { x: { time: true, min: rangeFrom ?? undefined }, y: { distr: log ? 3 : 1, auto: true } },
       axes: [
-        { stroke: text2, font, grid: { stroke: grid, width: 1 }, ticks: { show: false }, gap: 6 },
+        { stroke: text2, font, grid: { stroke: grid, width: 1 }, ticks: { show: false }, gap: 6, ...(days ? { splits: () => t.length > 8 ? t.filter((_, i) => i % Math.ceil(t.length / 6) === 0) : t, values: (u, v) => v.map((x) => { const d = new Date(x * 1000); return `${d.getDate()} ${MON[d.getMonth()]}`; }) } : {}) },
         { stroke: text2, font, grid: { stroke: grid, width: 1 }, ticks: { show: false }, size: 58, gap: 6, values: (u, v) => v.map((x) => x == null ? "" : x >= 1000 ? (x >= 1e4 ? Math.round(x / 1000) + "k" : (x / 1000).toFixed(1) + "k") : x >= 10 ? Math.round(x) : x.toFixed(x < 2 ? 2 : 1)) },
       ],
       series: [{ value: (u, v) => v == null ? "" : new Date(v * 1000).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" }) },
@@ -492,6 +492,102 @@
     return h;
   }
 
+  // ---------- day trading (paper) ----------
+  const EDIT_CAPITAL = "https://github.com/vizz1405/Market-dashboard/edit/main/daytrade/capital.csv";
+  const usd = (v, d = 2) => v == null ? "–" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const sgn = (v) => v == null ? "–" : (v > 0 ? "+" : "") + usd(v);
+  const nyToSg = (s) => { if (!s) return ""; const [t, ap] = s.split(" "); let [hh, mm] = t.split(":").map(Number); if (ap === "PM" && hh !== 12) hh += 12; if (ap === "AM" && hh === 12) hh = 0; hh = (hh + 13) % 24; return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; };
+  function nextSession() {
+    const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+    const closed = ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"];
+    const d = new Date(ny); if (d.getHours() * 60 + d.getMinutes() >= 12 * 60) d.setDate(d.getDate() + 1);
+    for (let i = 0; i < 10; i++) { const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; if (d.getDay() % 6 && !closed.includes(iso)) return iso; d.setDate(d.getDate() + 1); }
+  }
+  function tradeCard(t, lim) {
+    const open = t.status === "open";
+    const steps = [
+      [`Buy ${t.shares} at ${usd(t.buy)}`, `${t.buy_time_ny} NY · ${t.buy_time_sgt} SGT`, true],
+      [t.shares >= 2 ? `Sell part (${Math.floor(t.shares / 2)} share${Math.floor(t.shares / 2) > 1 ? "s" : ""}) at ${usd(t.sell_part_at)}` : `At ${usd(t.sell_part_at)} move the stop up (1 share, nothing to sell part)`, t.sell_part_time_ny ? `Done ${t.sell_part_time_ny} NY, stop moved to ${usd(t.buy)}` : "Then move the stop up to your buy price", !!t.sell_part_time_ny],
+      [`Sell the rest at ${usd(t.target)} or 11:55 AM NY`, t.sell_time_ny ? `Done ${t.sell_time_ny} NY (${esc(t.how)}) at ${usd(t.sell_price)} average` : "12:55 AM Singapore at the latest", !open],
+      [`Sell everything if it falls to ${usd(open ? t.stop_now : t.stop)}`, "The stop. Max loss " + usd(t.max_loss), t.how && t.how.startsWith("stop")],
+    ];
+    return `<div class="card"><div class="card-h"><div><h3>${esc(t.symbol)}</h3><p class="sub">${t.rel_volume}x normal opening volume · risk ${usd(t.risk)} a share</p></div>
+      ${open ? `<span class="pill stage">Holding</span>` : `<span class="pill ${t.pnl >= 0 ? "in" : "out"}">${sgn(t.pnl)}</span>`}</div>
+      <ol class="steps">${steps.map(([a, b, done]) => `<li class="${done ? "done" : ""}"><b>${a}</b><span>${b}</span></li>`).join("")}</ol>
+      ${open ? `<p class="sub">Now ${usd(t.last)}, ${sgn(t.pnl)} on the position.</p>` : `<p class="sub">Result ${sgn(t.pnl)} (${t.r > 0 ? "+" : ""}${t.r}R).</p>`}</div>`;
+  }
+  async function viewTrade() {
+    const [d, s] = await Promise.all([load("daytrade/today.json"), load("daytrade/summary.json")]);
+    const L = s.limits, nxt = nextSession(), todayLive = d.date && d.phase !== "none";
+    const openT = (d.trades || []).find((t) => t.status === "open");
+    let lede;
+    if (!todayLive) lede = `No session traded yet. The first paper session is <b>${dm(nxt)}</b>, from 10:30 PM Singapore time.`;
+    else if (openT) lede = `<b>Holding ${openT.symbol}.</b> Sell part at ${usd(openT.sell_part_at)}, sell the rest at ${usd(openT.target)} or by 12:55 AM Singapore.`;
+    else if (d.pick) lede = `<b>Buy ${d.pick.shares} ${d.pick.symbol}</b> near ${usd(d.pick.buy)}, stop ${usd(d.pick.stop)}.`;
+    else if (d.phase === "done") lede = (d.trades || []).length ? `Session over: ${d.trades.length} trade${d.trades.length > 1 ? "s" : ""}, <b>${sgn(d.day_pnl)}</b>.` : `Session over, no trade. ${esc(d.no_trade_reason || "")}`;
+    else lede = esc(d.no_trade_reason || "Waiting for a breakout.");
+    const asof = todayLive ? `Session ${dmy(d.date)} · data to ${d.as_of_ny.slice(11)} NY` : "Paper account";
+    let h = `<section class="hero"><p class="eyebrow">${asof} · paper trading</p><h1>Trading</h1><p class="lede">${lede}</p></section>`;
+    // KPIs
+    h += `<div class="grid g4 kpis">
+      <div class="card"><div class="label">Capital in use</div><div class="kpi">${usd(L.capital, 0)}</div><a class="small" href="${EDIT_CAPITAL}" target="_blank" rel="noopener">Edit capital ›</a></div>
+      <div class="card"><div class="label">Overall profit</div><div class="kpi pos">${usd(s.gross_profit)}</div><div class="small muted">${s.wins} winning trade${s.wins === 1 ? "" : "s"}</div></div>
+      <div class="card"><div class="label">Overall loss</div><div class="kpi neg">${usd(s.gross_loss)}</div><div class="small muted">${s.losses} losing trade${s.losses === 1 ? "" : "s"}</div></div>
+      <div class="card"><div class="label">Net</div><div class="kpi ${cls(s.net)}">${sgn(s.net)}</div><div class="small muted">Account ${usd(s.account)} · ${s.trades} trades</div></div></div>`;
+    h += `<p class="small muted" style="margin:10px 2px 0">With ${usd(L.capital, 0)}: max loss ${usd(L.max_loss)} a trade, at most ${usd(L.pos_cap, 0)} in one stock, stop for the day at -${usd(L.day_stop, 0)}. To change capital, tap Edit, add a line like <code>2027-01-04,800,added money</code>, then Commit. The page updates in about a minute.</p>`;
+    // buy plan
+    h += `<h2>Buy plan</h2>`;
+    if (!todayLive) h += `<div class="card">${keys([`Next session: <b>${dmy(nxt)}</b>. The page starts updating at 10:35 PM Singapore time and refreshes every 10 minutes until about 1:00 AM.`, `A Buy appears here when a stock meets all five rules. On about half of days none does, and the plan is to not trade.`])}</div>`;
+    else if (d.pick) h += `<div class="card buy"><div class="card-h"><div><h3>Buy ${esc(d.pick.symbol)}</h3><p class="sub">Broke out ${d.pick.buy_time_ny} NY (${d.pick.buy_time_sgt} SGT) · ${d.pick.rel_volume}x volume</p></div><span class="pill in">Buy now</span></div>
+      <div class="grid g4 mini"><div><span>Shares</span><b>${d.pick.shares}</b></div><div><span>Buy near</span><b>${usd(d.pick.buy)}</b></div><div><span>Stop (sell all)</span><b>${usd(d.pick.stop)}</b></div><div><span>Max loss</span><b>${usd(d.pick.max_loss)}</b></div>
+      <div><span>Sell part (half)</span><b>${usd(d.pick.sell_part_at)}</b></div><div><span>Sell the rest</span><b>${usd(d.pick.target)}</b></div><div><span>Or sell by</span><b>12:55 AM SGT</b></div><div><span>Last price</span><b>${usd(d.pick.last)}</b></div></div>
+      <p class="sub">Use one bracket order: buy, stop-loss ${usd(d.pick.stop)}, take-profit ${usd(d.pick.target)}. Skip it if the price is already above ${usd(d.pick.sell_part_at)}.</p></div>`;
+    else if (openT) h += `<div class="card"><p class="sub" style="margin:0">No new Buy while ${openT.symbol} is open. One trade at a time.</p></div>`;
+    else h += `<div class="card"><p class="sub" style="margin:0">${esc(d.no_trade_reason || "Nothing to buy.")}${d.spy ? ` SPY ${d.spy.up ? "is above" : "is below"} its open (${nf(d.spy.last)} vs ${nf(d.spy.open)}).` : ""}</p></div>`;
+    if (d.also && d.also.length) h += `<div class="card" style="margin-top:12px"><h3>Also qualified</h3><p class="sub">Only after your first trade is sold, and max 2 trades a day</p>${d.also.map((a) => `<div class="kv"><span>${esc(a.symbol)} · ${a.shares} sh</span><span>Buy ${usd(a.buy)} · stop ${usd(a.stop)}</span></div>`).join("")}</div>`;
+    // hold plan
+    const now = new Date(), sgMin = (now.getUTCHours() * 60 + now.getUTCMinutes() + 480) % 1440;
+    const plan = [["10:30 PM", "9:30 AM", "Market opens. Watch the first 5-minute candle.", 1350], ["10:35 PM", "9:35 AM", "Qualifiers known: green first candle, 2x volume, SPY above its open.", 1355],
+      ["10:35 PM–12:00 AM", "9:35–11:00 AM", "Buy the first stock that closes above its first-candle high.", 1360], ["12:00 AM", "11:00 AM", "No new buys after this.", 0], ["12:55 AM", "11:55 AM", "Sell anything still open. Never hold overnight.", 55]];
+    const cur = sgMin >= 1350 ? (sgMin >= 1355 ? 2 : 0) : sgMin < 60 ? (sgMin >= 55 ? 4 : 3) : -1;
+    h += `<h2>How long to hold</h2><div class="card"><ul class="timeline">${plan.map(([a, b, c], i) => `<li class="${i === cur ? "now" : ""}"><span class="m">${a}</span><span>${c} <span class="muted small">${b} NY</span></span></li>`).join("")}</ul>
+      ${keys([`Same day only. In the test the typical trade lasted about 80 minutes.`, `Times are Singapore time. New York is 13 hours behind until March, then 12.`])}</div>`;
+    // sell list
+    h += `<h2>Sell list</h2>`;
+    h += (d.trades || []).length ? `<div class="grid g2">${d.trades.map((t) => tradeCard(t, L)).join("")}</div>` : `<div class="card"><p class="sub" style="margin:0">Nothing to sell${todayLive ? " today" : " yet"}. Each trade's Sell part, Sell and stop prices show here once you buy.</p></div>`;
+    // watchlist
+    h += `<h2>Watchlist</h2>`;
+    h += (d.watch || []).length ? `<div class="card wl">${d.watch.map((w) => `<div class="wl-r dt"><div class="wl-n"><b>${esc(w.symbol)}</b><span>${w.rel_volume}x opening volume</span></div>
+        <div class="wl-p num">${usd(w.last)}</div><div class="wl-g"><span class="small muted">Buy if a 5-min candle closes above ${usd(w.first_high)}</span>${gapBar(Math.max(0, w.first_high / w.last - 1) * 10)}</div><div class="wl-f"><span class="chip">Stop ${usd(w.stop)}</span></div></div>`).join("")}</div>`
+      : `<div class="card"><p class="sub" style="margin:0">${todayLive ? "No stock is waiting for a breakout right now." : "Stocks that pass the first-candle checks show here from 10:35 PM SGT."} Scans 188 liquid US stocks. Your long-term names are on the <a href="#/watch">Watchlist</a> tab.</p></div>`;
+    // progress
+    const n = s.trades, goal = 40;
+    h += `<h2>Progress</h2><div class="grid g2"><div class="card"><h3>Running profit and loss</h3><p class="sub">After each session</p><div class="chart" id="c-dt"></div>
+      ${s.curve.length ? "" : `<p class="sub">The line starts after the first session.</p>`}</div>
+      <div class="card"><h3>Test period</h3><p class="sub">${n} of ${goal} trades before the keep-going decision</p>
+      <div class="hb-t" style="margin:16px 0 18px;height:12px"><i style="width:${Math.min(100, n / goal * 100)}%;background:var(--blue)"></i></div>
+      <div class="kv"><span>Win rate</span><span>${s.win_rate == null ? "–" : pc(s.win_rate, 0, false)}</span></div>
+      <div class="kv"><span>Average trade</span><span>${s.avg_r == null ? "–" : (s.avg_r > 0 ? "+" : "") + s.avg_r.toFixed(2) + "R"}</span></div>
+      <div class="kv"><span>Best / worst trade</span><span>${sgn(s.best)} / ${sgn(s.worst)}</span></div>
+      <div class="kv"><span>Sessions traded</span><span>${s.sessions_traded} of ${s.sessions}</span></div>
+      <p class="small muted" style="margin-top:10px">The test of these rules averaged +0.08R a trade one at a time: close to break-even.</p></div></div>`;
+    // cash out
+    const st = { ok: ["pill wait", "Not yet"], near: ["pill stage", "Close"], hit: ["pill out", "Do it now"], pass: ["pill in", "Passed"] };
+    h += `<h2>When to cash out</h2><div class="grid g2">${s.checks.map((c) => `<div class="card"><div class="card-h"><h3>${esc(c.title)}</h3><span class="${(c.key === "profit" && c.status === "hit") ? "pill in" : st[c.status][0]}">${c.key === "day" ? "Every session" : st[c.status][1]}</span></div><p class="sub" style="margin:0">${esc(c.rule)}</p></div>`).join("")}</div>
+      <p class="small muted" style="margin:10px 2px 0">The daily stop and the 40-trade review are in your playbook. The 20% stop and taking out profit at 10% are my suggested defaults.</p>`;
+    // history
+    if (s.ledger.length) h += `<h2>All trades</h2><div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Stock</th><th class="r">Shares</th><th class="r">Buy</th><th class="r">Sell</th><th>How</th><th class="r">P/L</th><th class="r">R</th></tr></thead><tbody>
+      ${s.ledger.map((t) => `<tr><td>${dm(t.date)}</td><td>${esc(t.symbol)}</td><td class="r">${t.shares}</td><td class="r">${usd(+t.buy)}</td><td class="r">${t.sell_price ? usd(+t.sell_price) : "open"}</td><td>${esc(t.how || "holding")}</td><td class="r ${cls(+t.pnl)}">${sgn(+t.pnl)}</td><td class="r">${t.r}</td></tr>`).join("")}</tbody></table></div></div>`;
+    h += `<p class="small muted" style="margin-top:20px">Paper trading and educational, not advice. Prices are free Yahoo 5-minute bars, a few minutes delayed; fills assume the breakout candle's close and 0.03% cost each way. Most people who day trade lose money.</p>`;
+    setTimeout(() => {
+      const el = document.getElementById("c-dt"); if (!el || !s.curve.length) return;
+      const tt = [Date.parse(s.curve[0].date + "T12:00:00") / 1000 - 86400, ...s.curve.map((c) => Date.parse(c.date + "T12:00:00") / 1000)];
+      lineChart(el, { t: tt, days: true, height: 220, yfmt: (v) => sgn(v), hlines: [{ y: 0, label: "", color: css("--line2") }],
+        series: [{ label: "Net P/L", data: [0, ...s.curve.map((c) => c.cum)], color: css("--blue"), width: 2.2 }] });
+    });
+    return h;
+  }
+
   async function viewPlan() {
     const [p, o] = await Promise.all([load("plan.json"), load("overview.json")]);
     const ym = new Date().toISOString().slice(0, 7);
@@ -513,7 +609,7 @@
   async function route() {
     destroyCharts();
     const parts = (location.hash.replace(/^#\/?/, "") || "today").split("/");
-    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch" }[parts[0]] || "today";
+    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade" }[parts[0]] || "today";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     try {
       let html;
@@ -524,6 +620,7 @@
       else if (parts[0] === "plan") html = await viewPlan();
       else if (parts[0] === "watch" && parts[1]) html = await viewWatchTicker(decodeURIComponent(parts[1]));
       else if (parts[0] === "watch") html = await viewWatch();
+      else if (parts[0] === "trade") html = await viewTrade();
       else html = await viewToday();
       $app.innerHTML = html;
     } catch (e) {
