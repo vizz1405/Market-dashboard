@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "as_of_ny": "2026-12-21 10:22",
+ "as_of_ny": "2026-12-21 11:11",
  "limits": {
   "capital": 500.0,
   "max_loss": 8.0,
@@ -10,18 +10,18 @@
  "phase": "live",
  "spy": {
   "open": 731.3400268554688,
-  "last": 730.4603271484375,
-  "up": false
+  "last": 732.3800048828125,
+  "up": true
  },
  "trades": [],
  "pick": null,
  "also": [
   {
    "symbol": "NKE",
-   "rel_volume": 4.8,
+   "rel_volume": 5.1,
    "first_high": 31.81,
    "stop": 31.57,
-   "last": 31.75,
+   "last": 31.67,
    "buy": 31.86,
    "risk": 0.29,
    "shares": 11,
@@ -33,27 +33,11 @@
    "buy_time_sgt": "10:40 PM"
   },
   {
-   "symbol": "AAPL",
-   "rel_volume": 2.0,
-   "first_high": 340.52,
-   "stop": 338.31,
-   "last": 340.62,
-   "buy": 341.09,
-   "risk": 2.78,
-   "shares": 1,
-   "max_loss": 2.78,
-   "sell_part_at": 343.87,
-   "target": 346.65,
-   "spy_ok": false,
-   "buy_time_ny": "9:45 AM",
-   "buy_time_sgt": "10:45 PM"
-  },
-  {
    "symbol": "CEG",
    "rel_volume": 2.1,
    "first_high": 281.35,
    "stop": 279.45,
-   "last": 280.93,
+   "last": 282.37,
    "buy": 282.58,
    "risk": 3.13,
    "shares": 1,
@@ -63,69 +47,10 @@
    "spy_ok": false,
    "buy_time_ny": "9:50 AM",
    "buy_time_sgt": "10:50 PM"
-  },
-  {
-   "symbol": "ASTS",
-   "rel_volume": 10.7,
-   "first_high": 35.0,
-   "stop": 33.72,
-   "last": 34.9,
-   "buy": 35.34,
-   "risk": 1.62,
-   "shares": 4,
-   "max_loss": 6.48,
-   "sell_part_at": 36.96,
-   "target": 38.58,
-   "spy_ok": false,
-   "buy_time_ny": "10:15 AM",
-   "buy_time_sgt": "11:15 PM"
   }
  ],
- "watch": [
-  {
-   "symbol": "OKLO",
-   "rel_volume": 4.5,
-   "first_high": 23.93,
-   "stop": 23.28,
-   "last": 23.04
-  },
-  {
-   "symbol": "XPEV",
-   "rel_volume": 3.4,
-   "first_high": 10.24,
-   "stop": 10.13,
-   "last": 10.11
-  },
-  {
-   "symbol": "LUNR",
-   "rel_volume": 2.9,
-   "first_high": 11.58,
-   "stop": 11.4,
-   "last": 11.37
-  },
-  {
-   "symbol": "CRWD",
-   "rel_volume": 2.7,
-   "first_high": 259.7,
-   "stop": 256.77,
-   "last": 252.04
-  },
-  {
-   "symbol": "BABA",
-   "rel_volume": 2.4,
-   "first_high": 86.12,
-   "stop": 85.77,
-   "last": 85.55
-  },
-  {
-   "symbol": "RKLB",
-   "rel_volume": 2.3,
-   "first_high": 65.17,
-   "stop": 63.9,
-   "last": 62.6
-  }
- ],
- "no_trade_reason": "SPY is below its 9:30 open, so no buys right now.",
+ "watch": [],
+ "no_trade_reason": "Stocks broke out, but not while SPY was above its open.",
  "day_pnl": 0,
  "losers": 0,
  "skipped": 2
