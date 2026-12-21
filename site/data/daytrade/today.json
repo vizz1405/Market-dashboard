@@ -1,27 +1,27 @@
 {
  "date": "2026-12-21",
- "as_of_ny": "2026-12-21 11:11",
+ "as_of_ny": "2026-12-21 11:58",
  "limits": {
   "capital": 500.0,
   "max_loss": 8.0,
   "pos_cap": 375.0,
   "day_stop": 50.0
  },
- "phase": "live",
+ "phase": "done",
  "spy": {
   "open": 731.3400268554688,
-  "last": 732.3800048828125,
-  "up": true
+  "last": 729.0850219726562,
+  "up": false
  },
  "trades": [],
  "pick": null,
  "also": [
   {
    "symbol": "NKE",
-   "rel_volume": 5.1,
+   "rel_volume": 4.8,
    "first_high": 31.81,
    "stop": 31.57,
-   "last": 31.67,
+   "last": 31.75,
    "buy": 31.86,
    "risk": 0.29,
    "shares": 11,
@@ -33,11 +33,27 @@
    "buy_time_sgt": "10:40 PM"
   },
   {
+   "symbol": "AAPL",
+   "rel_volume": 2.0,
+   "first_high": 340.52,
+   "stop": 338.31,
+   "last": 338.96,
+   "buy": 341.09,
+   "risk": 2.78,
+   "shares": 1,
+   "max_loss": 2.78,
+   "sell_part_at": 343.87,
+   "target": 346.65,
+   "spy_ok": false,
+   "buy_time_ny": "9:45 AM",
+   "buy_time_sgt": "10:45 PM"
+  },
+  {
    "symbol": "CEG",
    "rel_volume": 2.1,
    "first_high": 281.35,
    "stop": 279.45,
-   "last": 282.37,
+   "last": 281.46,
    "buy": 282.58,
    "risk": 3.13,
    "shares": 1,
