@@ -1,6 +1,6 @@
 {
  "date": "2026-12-22",
- "as_of_ny": "2026-12-22 10:22",
+ "as_of_ny": "2026-12-22 11:12",
  "limits": {
   "capital": 500.0,
   "max_loss": 8.0,
@@ -9,23 +9,15 @@
  },
  "phase": "live",
  "spy": {
-  "open": 728.9000244140625,
-  "last": 728.1599731445312,
+  "open": 728.8800048828125,
+  "last": 726.9500122070312,
   "up": false
  },
  "trades": [],
  "pick": null,
  "also": [],
- "watch": [
-  {
-   "symbol": "GILD",
-   "rel_volume": 3.0,
-   "first_high": 162.96,
-   "stop": 161.48,
-   "last": 161.26
-  }
- ],
- "no_trade_reason": "SPY is below its 9:30 open, so no buys right now.",
+ "watch": [],
+ "no_trade_reason": "No stock met all five Buy rules before 11:00 AM New York.",
  "day_pnl": 0,
  "losers": 0,
  "skipped": 2
