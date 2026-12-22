@@ -1,72 +1,31 @@
 {
- "date": "2026-12-21",
- "as_of_ny": "2026-12-21 11:58",
+ "date": "2026-12-22",
+ "as_of_ny": "2026-12-22 10:22",
  "limits": {
   "capital": 500.0,
   "max_loss": 8.0,
   "pos_cap": 375.0,
   "day_stop": 50.0
  },
- "phase": "done",
+ "phase": "live",
  "spy": {
-  "open": 731.3400268554688,
-  "last": 729.0850219726562,
+  "open": 728.9000244140625,
+  "last": 728.1599731445312,
   "up": false
  },
  "trades": [],
  "pick": null,
- "also": [
+ "also": [],
+ "watch": [
   {
-   "symbol": "NKE",
-   "rel_volume": 4.8,
-   "first_high": 31.81,
-   "stop": 31.57,
-   "last": 31.75,
-   "buy": 31.86,
-   "risk": 0.29,
-   "shares": 11,
-   "max_loss": 3.19,
-   "sell_part_at": 32.15,
-   "target": 32.44,
-   "spy_ok": false,
-   "buy_time_ny": "9:40 AM",
-   "buy_time_sgt": "10:40 PM"
-  },
-  {
-   "symbol": "AAPL",
-   "rel_volume": 2.0,
-   "first_high": 340.52,
-   "stop": 338.31,
-   "last": 338.96,
-   "buy": 341.09,
-   "risk": 2.78,
-   "shares": 1,
-   "max_loss": 2.78,
-   "sell_part_at": 343.87,
-   "target": 346.65,
-   "spy_ok": false,
-   "buy_time_ny": "9:45 AM",
-   "buy_time_sgt": "10:45 PM"
-  },
-  {
-   "symbol": "CEG",
-   "rel_volume": 2.1,
-   "first_high": 281.35,
-   "stop": 279.45,
-   "last": 281.46,
-   "buy": 282.58,
-   "risk": 3.13,
-   "shares": 1,
-   "max_loss": 3.13,
-   "sell_part_at": 285.71,
-   "target": 288.84,
-   "spy_ok": false,
-   "buy_time_ny": "9:50 AM",
-   "buy_time_sgt": "10:50 PM"
+   "symbol": "GILD",
+   "rel_volume": 3.0,
+   "first_high": 162.96,
+   "stop": 161.48,
+   "last": 161.26
   }
  ],
- "watch": [],
- "no_trade_reason": "Stocks broke out, but not while SPY was above its open.",
+ "no_trade_reason": "SPY is below its 9:30 open, so no buys right now.",
  "day_pnl": 0,
  "losers": 0,
  "skipped": 2
