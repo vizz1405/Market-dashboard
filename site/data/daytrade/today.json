@@ -1,16 +1,16 @@
 {
  "date": "2026-12-22",
- "as_of_ny": "2026-12-22 11:12",
+ "as_of_ny": "2026-12-22 12:00",
  "limits": {
   "capital": 500.0,
   "max_loss": 8.0,
   "pos_cap": 375.0,
   "day_stop": 50.0
  },
- "phase": "live",
+ "phase": "done",
  "spy": {
   "open": 728.8800048828125,
-  "last": 726.9500122070312,
+  "last": 726.6500244140625,
   "up": false
  },
  "trades": [],
