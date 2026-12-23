@@ -1,7 +1,7 @@
 {
  "as_of": "2026-12-21",
- "generated": "2026-12-23T07:08:43Z",
- "usd_sgd": 1.3016,
+ "generated": "2026-12-23T07:16:46Z",
+ "usd_sgd": 1.3015,
  "budget": {
   "monthly_sgd": 500,
   "max_loss_sgd": 25.0,
@@ -39,7 +39,7 @@
    "mom_12_1": 1.5644,
    "close": 44.65,
    "size_sgd": 100.0,
-   "shares": 1.7207,
+   "shares": 1.7208,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "why": "Rank 2 by 12-month return (+156%), above its 200-day average.",
@@ -53,7 +53,7 @@
    "mom_12_1": 1.0637,
    "close": 9.55,
    "size_sgd": 100.0,
-   "shares": 8.045,
+   "shares": 8.0454,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "why": "Rank 3 by 12-month return (+106%), above its 200-day average.",
