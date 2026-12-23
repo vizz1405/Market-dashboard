@@ -182,7 +182,7 @@
         <a class="card link" href="#/trade/swing"><div class="card-h"><div><h3>Swing</h3><p class="sub">Hold about 3 months</p></div><span class="chip">${sw.new.length} new</span></div>
           <p class="sub" style="margin:0">${sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today."}</p></a>
         <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">S$500/month</span></div>
-          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div>`;
+          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it on your <a href="https://claude.ai/artifact/5yAszXxANy9HkoLHZoKsuT" target="_blank" rel="noopener">private trade log</a>. Your Buy, Hold and Sell notes appear there each morning.</p>`;
     } catch (e) { console.warn(e); }
     h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
