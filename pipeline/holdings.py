@@ -165,28 +165,39 @@ def main():
 
 
 def notify(out):
-    """Morning phone alert through ntfy. The text names no stock you hold: only how many holdings need
-    action, plus today's public swing ideas. Sent on the scheduled run only, and only if something needs action."""
-    topic = os.environ.get("NTFY_TOPIC", "").strip()
-    if not topic or os.environ.get("EVENT") == "push":
+    """Morning email to Vizz's own Gmail, sent from that same account with an app password.
+    Secrets: GMAIL_USER, GMAIL_APP_PASSWORD. Scheduled runs only. Nothing about holdings is printed,
+    because run logs are public."""
+    import smtplib, ssl
+    from email.message import EmailMessage
+    user, pw = os.environ.get("GMAIL_USER", "").strip(), os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+    if not user or not pw or os.environ.get("EVENT") == "push":
         return
-    act = [i for i in out["items"] if i.get("shares") and i["action"] != "Hold"]
-    ideas = [i["ticker"] for i in out["items"] if not i.get("shares") and i["action"] == "Buy" and i["horizon"] == "swing"]
-    if not act and not ideas:
+    items = out["items"]
+    if not items:
         return
-    parts = []
-    for a in ("Sell", "Sell part", "Buy"):
-        n = sum(1 for i in act if i["action"] == a)
-        if n: parts.append(f"{n} holding{'s' if n > 1 else ''} to {a.lower()}")
-    body = ("; ".join(parts) + ". Open My trades for details." if parts else "No holding needs action today.")
-    if ideas: body += f" Swing buy ideas: {', '.join(ideas)}."
-    req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=body.encode(), method="POST", headers={
-        "Title": "My trades: action needed" if parts else "My trades: new buy ideas", "Priority": "high" if any(i["action"] == "Sell" for i in act) else "default",
-        "Click": "https://vizz1405.github.io/Market-dashboard/#/mine", "Tags": "chart_with_upwards_trend"})
+    act = [i for i in items if i.get("shares") and i["action"] != "Hold"]
+    sym = {"USD": "$", "SGD": "S$", "CNY": "¥"}
+    def line(i):
+        bits = [f"{i['action'].upper()}  {i['ticker']}"]
+        if i.get("last") is not None: bits.append(f"last {sym.get(i.get('ccy'), '$')}{i['last']:,.2f}")
+        if i.get("ret") is not None: bits.append(f"{i['ret']*100:+.1f}% on your cost")
+        t = " · ".join(bits) + f"\n   {i['why']}"
+        if i.get("sell_if"): t += f"\n   {i['sell_if']}"
+        return t
+    groups = [("Needs action", act), ("Buy ideas", [i for i in items if not i.get("shares")]), ("Hold", [i for i in items if i.get("shares") and i["action"] == "Hold"])]
+    body = f"{out['summary']}\n\n" + "\n\n".join(f"{g}\n" + "\n".join(line(i) for i in L) for g, L in groups if L)
+    body += "\n\nOpen My trades: https://vizz1405.github.io/Market-dashboard/#/mine\nEducational, not advice. Place orders yourself on POEMS."
+    m = EmailMessage()
+    m["Subject"] = ("My trades: " + ", ".join(f"{i['action']} {i['ticker']}" for i in act)) if act else f"My trades: nothing to sell today ({out['as_of']})"
+    m["From"] = m["To"] = user
+    m.set_content(body)
     try:
-        urllib.request.urlopen(req, timeout=20); print("holdings: phone alert sent")
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30) as s:
+            s.login(user, pw); s.send_message(m)
+        print("holdings: email sent")
     except Exception as e:
-        print("holdings: phone alert failed", type(e).__name__)
+        print("holdings: email failed", type(e).__name__)
 
 
 if __name__ == "__main__":

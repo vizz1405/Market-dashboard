@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const REPO = "vizz1405/Market-dashboard", PATH = "site/data/private/trades.enc", ITER = 250000;
-  const LS = { pw: "mine.pw", tok: "mine.token", ntfy: "mine.ntfy" };
+  const LS = { pw: "mine.pw", tok: "mine.token" };
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,16 +108,13 @@
   }
 
   function alertsCard() {
-    const t = ls.get(LS.ntfy);
-    return `<h2>Phone alerts</h2><div class="card">
-      <p class="sub" style="margin:0 0 12px">Each morning after the 7:35 AM run, your phone gets a ping when a holding needs action, such as "1 holding to sell". The alert never names your stocks; open this tab for the details.</p>
-      ${t ? `<ol class="msteps">
-        <li><b>Install the free ntfy app.</b> <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> or <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a>. No account needed.</li>
-        <li><b>Subscribe to your alert code.</b> In the app, tap + and enter this code as the topic, on the default server:
-          <div class="row" style="margin-top:8px"><code id="mNtfy" style="font-size:15px;user-select:all">${esc(t)}</code><button class="btn" type="button" id="mNtfyCopy" style="height:36px;font-size:14px;padding:0 14px">Copy</button></div></li>
-        <li><b>Give the code to the morning run.</b> Open <a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">New repository secret</a>. Set Name to <code>NTFY_TOPIC</code> and Secret to the same code, then click Add secret.</li></ol>
-        <p class="small muted" style="margin:12px 0 0">Keep the code to yourself: anyone who has it can see these pings. <button class="linkbtn" id="mNtfyNew">Make a new code</button></p>`
-      : `<button class="btn" type="button" id="mNtfyNew">Set up phone alerts</button>`}</div>`;
+    return `<h2>Email alerts</h2><div class="card">
+      <p class="sub" style="margin:0 0 12px">Each morning after the 7:35 AM run, you get an email from yourself listing every holding with Buy, Hold, Sell or Sell part, why, and the price to sell at. The subject line names anything that needs action. Set it up once:</p>
+      <ol class="msteps">
+        <li><b>Turn on 2-Step Verification</b> for your Google account, if it is not on yet: <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noopener">Google 2-Step Verification</a>.</li>
+        <li><b>Make an app password.</b> Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App passwords</a>, type Dashboard as the name and click Create. Copy the 16-letter password it shows.</li>
+        <li><b>Give both to the morning run.</b> Open <a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">New repository secret</a> twice:<br>Name <code>GMAIL_USER</code>, Secret your Gmail address.<br>Name <code>GMAIL_APP_PASSWORD</code>, Secret the 16-letter password.</li></ol>
+      <p class="small muted" style="margin:12px 0 0">The app password is kept only as a GitHub secret, which nobody can read back. You can delete it anytime on the App passwords page.</p></div>`;
   }
 
   function viewOpen() {
@@ -208,8 +205,6 @@
       const rest = S.trades.filter((t) => t.id !== b.dataset.del);
       try { b.textContent = "Deleting…"; await save(rest); S.trades = rest; S.msg = "Deleted."; draw(); } catch (err) { say("Not deleted. " + err.message); }
     });
-    const nn = $("mNtfyNew"); if (nn) nn.onclick = () => { const a = crypto.getRandomValues(new Uint8Array(15)); ls.set(LS.ntfy, "mytrades-" + Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("")); draw(); };
-    const nc = $("mNtfyCopy"); if (nc) nc.onclick = async () => { try { await navigator.clipboard.writeText(ls.get(LS.ntfy)); nc.textContent = "Copied"; } catch (e) { nc.textContent = "Select and copy"; } };
     $("mLock").onclick = () => { ls.set(LS.pw, null); S.pw = null; S.trades = null; S.notes = null; S.msg = ""; draw(); };
   }
   function alertBox(t) { say(t); }

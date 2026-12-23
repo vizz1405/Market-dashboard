@@ -37,7 +37,8 @@ jobs:
       - name: Buy, Hold and Sell notes for my locked trades
         env:
           TRADES_KEY: ${{ secrets.TRADES_KEY }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           EVENT: ${{ github.event_name }}
         run: python3 -W ignore pipeline/holdings.py
       - name: Save refreshed data
