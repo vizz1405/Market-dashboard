@@ -14,7 +14,7 @@
   const money = (v, c) => v == null || isNaN(v) ? "–" : (v < 0 ? "-" : "") + ({ SGD: "S$", CNY: "¥" }[c] || "$") + Math.abs(+v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pct = (v) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
   const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
-  const HZ = { long: "Long-term", swing: "Swing", day: "Day trade" };
+  const HZ = { long: "Months", swing: "Weeks", day: "Day trade" };
   const ACT = { Buy: "in", Sell: "out", "Sell part": "part", Hold: "stage" };
 
   // ---------- crypto ----------
@@ -139,7 +139,7 @@
       ${field("mCc", "Currency", `<select id="mCc"><option>USD</option><option>SGD</option><option>CNY</option></select>`)}
       ${field("mDt", "Date", `<input id="mDt" type="date" required value="${today()}">`)}
       ${field("mFe", "Fees (optional)", `<input id="mFe" type="number" inputmode="decimal" step="any" min="0">`)}
-      ${field("mHz", "Plan", `<select id="mHz"><option value="long">Long-term</option><option value="swing">Swing, about 3 months</option><option value="day">Day trade</option></select>`)}
+      ${field("mHz", "Plan", `<select id="mHz"><option value="swing">Weeks (4 to 7 weeks)</option><option value="long">Months, or long-term</option><option value="day">Day trade</option></select>`)}
       ${field("mNt", "Note (optional)", `<input id="mNt" autocomplete="off" placeholder="Why">`).replace('class="fld"', 'class="fld wide"')}
       <div class="row wide"><button class="btn" id="mSave" type="submit">${S.side === "buy" ? "Save buy" : "Save sell"}</button><span class="msg" id="mMsg" role="status">${esc(S.msg)}</span></div></form></div>`;
     // holdings

@@ -178,12 +178,26 @@
       const ym = new Date().toISOString().slice(0, 7);
       const wlBuy = wl.tickers.filter((t) => t.status === "Entry").map((t) => t.ticker);
       const dayTxt = dtd.pick ? `Buy <b>${dtd.pick.symbol}</b> tonight, sell by 12:55 AM.` : dtd.trades && dtd.trades.some((t) => t.status === "open") ? `Holding ${dtd.trades.find((t) => t.status === "open").symbol}.` : `Picked live from 10:35 PM SGT on trading nights.`;
-      h += `<h2>Buy today</h2><div class="grid g3">
+      const pk = await load("picks.json").catch(() => null);
+      let wkTxt, moTxt, wkChip, moChip;
+      if (pk) {
+        const wk = pk.weeks.slice(0, 3), mb = pk.months.filter((m) => m.action === "Buy").slice(0, pk.budget.months_new_per_month);
+        wkChip = `${pk.weeks.length} new`;
+        wkTxt = wk.length ? wk.map((x) => `<b>${esc(x.ticker)}</b> about S$${x.size_sgd} (${x.shares} sh), most loss S$${Math.round(x.max_loss_sgd)}`).join("<br>") + `<br>Buy at the next open. Sell on a close below the 50-day average.`
+          : pk.market.spy_above_200d ? "No 50-day breakout today." : "No buys: the S&P 500 is below its 200-day average.";
+        moChip = pk.market.months_buy_day ? "Buy days" : "Next: start of month";
+        moTxt = !pk.market.spy_above_10m ? "No buys: the S&P 500 is below its 10-month average."
+          : mb.length ? mb.map((x) => `<b>${esc(x.ticker)}</b> S$${x.size_sgd} (${x.shares} sh)`).join("<br>") + `<br>Most loss S$25 each. Sell at a month-end when it drops out of the leaders.`
+          : `Buys open in the first 5 trading days of each month. Leaders now: ${pk.months.slice(0, 3).map((x) => `<b>${esc(x.ticker)}</b>`).join(", ")}.`;
+      } else {
+        wkChip = `${sw.new.length} new`; moChip = "Watchlist";
+        wkTxt = sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today.";
+        moTxt = wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet.";
+      }
+      h += `<h2>Buy today</h2>${pk ? `<p class="sub" style="margin:-6px 2px 12px">Sized for S$${pk.budget.monthly_sgd} a month and at most S$${pk.budget.max_loss_sgd} lost on any one trade. US stocks on POEMS.</p>` : ""}<div class="grid g3">
         <a class="card link" href="#/trade"><div class="card-h"><div><h3>Day trade</h3><p class="sub">Hold for hours</p></div><span class="chip">Paper</span></div><p class="sub" style="margin:0">${dayTxt}</p></a>
-        <a class="card link" href="#/trade/swing"><div class="card-h"><div><h3>Swing</h3><p class="sub">Hold about 3 months</p></div><span class="chip">${sw.new.length} new</span></div>
-          <p class="sub" style="margin:0">${sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today."}</p></a>
-        <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">Watchlist</span></div>
-          <p class="sub" style="margin:0">${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
+        <a class="card link" href="${pk ? "#/picks" : "#/trade/swing"}"><div class="card-h"><div><h3>Weeks</h3><p class="sub">Hold about ${pk ? "4 to 7 weeks" : "3 months"}</p></div><span class="chip">${wkChip}</span></div><p class="sub" style="margin:0">${wkTxt}</p></a>
+        <a class="card link" href="${pk ? "#/picks" : "#/watch"}"><div class="card-h"><div><h3>Months</h3><p class="sub">Hold for months</p></div><span class="chip">${moChip}</span></div><p class="sub" style="margin:0">${moTxt}</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
     } catch (e) { console.warn(e); }
     h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
@@ -629,6 +643,22 @@
     return h;
   }
 
+  // ---------- real-money picks (picks.json) ----------
+  async function viewPicks() {
+    const p = await load("picks.json"), r = p.rules;
+    const row = (x) => `<tr><td><b>${esc(x.ticker)}</b>${x.rank ? ` <span class="small muted">#${x.rank}</span>` : ""}</td><td class="r">${usd(x.close)}</td><td class="r">S$${x.size_sgd}</td><td class="r">${x.shares}</td><td class="r">S$${Math.round(x.max_loss_sgd)}</td><td>${x.action === "Buy" ? "Buy" : "Leader"}</td></tr>`;
+    const tbl = (L) => `<div class="scroll"><table class="tbl"><thead><tr><th>Stock</th><th class="r">Close</th><th class="r">Buy</th><th class="r">Shares</th><th class="r">Most loss</th><th>Plan</th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div>`;
+    let h = `<a class="back" href="#/today">‹ Today</a><section class="hero"><p class="eyebrow">Closes to ${dmy(p.as_of)} · S$${p.budget.monthly_sgd} a month · most loss S$${p.budget.max_loss_sgd} a trade</p><h1>Buy, Hold, Sell picks</h1>
+      <p class="lede">Two ways to hold, each sized so one bad trade costs at most S$${p.budget.max_loss_sgd}. <b>Weeks</b> buys fresh 50-day highs and holds about 4 to 7 weeks. <b>Months</b> buys the 12-month leaders and checks them each month-end.</p></section>`;
+    h += `<h2>Weeks</h2><div class="card">${p.weeks.length ? tbl(p.weeks) : `<p class="sub" style="margin:0 0 12px">${p.market.spy_above_200d ? "No stock made a 50-day closing high today." : "No buys while the S&P 500 is below its 200-day average."}</p>`}
+      ${keys([`<b>Buy:</b> ${esc(r.weeks.buy)}`, `<b>Sell:</b> ${esc(r.weeks.sell)}`, `<b>Size:</b> ${esc(r.weeks.size)}`, `<b>Tested:</b> ${esc(r.weeks.tested)}`])}</div>`;
+    h += `<h2>Months</h2><div class="card">${p.months.length ? tbl(p.months) : `<p class="sub" style="margin:0 0 12px">No buys while the S&P 500 is below its 10-month average.</p>`}
+      ${keys([`<b>Buy:</b> ${esc(r.months.buy)}`, `<b>Sell:</b> ${esc(r.months.sell)}`, `<b>Size:</b> ${esc(r.months.size)}`, `<b>Tested:</b> ${esc(r.months.tested)}`])}</div>`;
+    h += `<h2>Day trades</h2><div class="card"><p class="sub" style="margin:0">${esc(r.day.note)} <a href="#/trade">See the paper account</a>.</p></div>`;
+    h += `<p class="small muted" style="margin-top:20px">USD/SGD ${p.usd_sgd}. Log what you buy in <a href="#/mine">My trades</a> to get Hold and Sell notes each morning. Educational, not advice.</p>`;
+    return h;
+  }
+
   async function viewPlan() {
     const [p, o] = await Promise.all([load("plan.json"), load("overview.json")]);
     let h = `<section class="hero"><p class="eyebrow">${esc(p.budget)}</p><h1>Plan</h1><p class="lede">Buy every month. Let the trend rules decide only when to step aside into SGD cash.</p></section>`;
@@ -649,7 +679,7 @@
   async function route() {
     destroyCharts();
     const parts = (location.hash.replace(/^#\/?/, "") || "today").split("/");
-    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade", mine: "mine" }[parts[0]] || "today";
+    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade", mine: "mine", picks: "today" }[parts[0]] || "today";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     try {
       let html;
@@ -662,6 +692,7 @@
       else if (parts[0] === "watch") html = await viewWatch();
       else if (parts[0] === "trade" && parts[1] === "swing") html = await viewSwing();
       else if (parts[0] === "trade") html = await viewTrade();
+      else if (parts[0] === "picks") html = await viewPicks();
       else if (parts[0] === "mine") { $app.innerHTML = `<div id="mine"></div>`; await window.Mine.mount(document.getElementById("mine")); return; }
       else html = await viewToday();
       $app.innerHTML = html;

@@ -53,7 +53,7 @@ def closes(sym):
     for h in ("query2", "query1"):
         try:
             r = json.load(urllib.request.urlopen(urllib.request.Request(
-                f"https://{h}.finance.yahoo.com/v8/finance/chart/{sym}?range=6mo&interval=1d", headers={"User-Agent": "Mozilla/5.0"}), timeout=30))["chart"]["result"][0]
+                f"https://{h}.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d", headers={"User-Agent": "Mozilla/5.0"}), timeout=30))["chart"]["result"][0]
             return [(dt.datetime.utcfromtimestamp(t).date(), c) for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c is not None]
         except Exception:
             time.sleep(1)
@@ -84,6 +84,8 @@ def notes(trades, today):
     mkt = {"US": "US", "SGX": "SGX", "CN": "China A"}
     wl = {t["ticker"]: t for t in json.load(open(os.path.join(SITE, "watchlist.json")))["tickers"]}
     sw = json.load(open(os.path.join(SITE, "swing.json")))
+    pk_path = os.path.join(SITE, "picks.json")
+    pk = json.load(open(pk_path)) if os.path.exists(pk_path) else None
     plan = json.load(open(os.path.join(SITE, "plan.json")))
     items, hs = [], holdings(trades)
     for h in hs:
@@ -99,12 +101,31 @@ def notes(trades, today):
             it.update(action="Hold", why="No price found today. Check the ticker matches POEMS (SGX and China A tickers are codes like D05 or 600036).")
         elif h["horizon"] == "day":
             it.update(action="Sell", why="Day trades are sold the same day. Sell at the next open.") if h["first"] < str(today) else it.update(action="Hold", why="Sell by 11:55 AM New York today.")
+        elif h["horizon"] == "swing" and pk:
+            # WEEKS rule (picks.py): first close below the 50-day average, or 20% below the buy price.
+            c = [x for _, x in cl]; m50 = sum(c[-50:]) / 50 if len(c) >= 50 else None; stop = avg * 0.80
+            days = sum(1 for d, _ in cl if str(d) > h["first"])
+            if last <= stop: it.update(action="Sell", why=f"Closed {sym}{last:,.2f}, 20% or more below your average cost. The weeks rule says sell.")
+            elif m50 and last < m50: it.update(action="Sell", why=f"Closed below its 50-day average ({sym}{m50:,.2f}). The weeks rule says sell.")
+            else: it.update(action="Hold", why=f"Held {days} trading days; these usually run about 4 to 7 weeks.",
+                            sell_if=f"Sell on the first close below its 50-day average (about {sym}{m50:,.2f} now, it rises over time) or below {sym}{stop:,.2f}." if m50 else f"Sell if it closes below {sym}{stop:,.2f}.")
         elif h["horizon"] == "swing":
             stop = avg * 0.85; days = sum(1 for d, _ in cl if str(d) > h["first"])
             sell_by = dt.date.fromisoformat(h["first"]) + dt.timedelta(days=87)
             if last <= stop: it.update(action="Sell", why=f"Closed {sym}{last:,.2f}, 15% or more below your average cost. The swing rule says sell.")
             elif days >= 60: it.update(action="Sell", why=f"Held {days} trading days. The swing rule sells after about 3 months.")
             else: it.update(action="Hold", why=f"Held {days} of about 60 trading days.", sell_if=f"Sell if it closes below {sym}{stop:,.2f}, otherwise sell around {sell_by.day} {sell_by.strftime('%b %Y')}.")
+        elif h["horizon"] == "long" and pk and h["market"] == "US":
+            # MONTHS rule (picks.py): month-end checks against the last completed month-end, 25% stop any day.
+            mk = pk["market"]; me = mk["month_end"]; c = [x for _, x in cl]; stop = avg * 0.75
+            upto = [x for d, x in cl if str(d) <= me]; m200 = sum(upto[-200:]) / 200 if len(upto) >= 200 else None
+            checked = h["first"] < me
+            if last <= stop: it.update(action="Sell", why=f"Closed {sym}{last:,.2f}, 25% or more below your average cost. The months rule says sell.")
+            elif checked and not mk["spy_above_10m"]: it.update(action="Sell", why=f"The S&P 500 closed {me} below its 10-month average. The months rule moves to cash.")
+            elif checked and h["ticker"] not in pk.get("leaders_keep", []): it.update(action="Sell", why=f"No longer in the top 25 by 12-month return at the {me} month-end.")
+            elif checked and m200 and upto[-1] < m200: it.update(action="Sell", why=f"Closed the {me} month-end below its 200-day average.")
+            else: it.update(action="Hold", why="Still a 12-month leader. Checked again at each month-end.",
+                            sell_if=f"Sell at a month-end outside the top 25 or below its 200-day average, or any day below {sym}{stop:,.2f}.")
         else:
             w = wl.get(h["ticker"]); m = mkt.get(h["market"])
             if trend.get(m) == 0 and not w and flip.get(m, "") >= h["first"]:
@@ -121,12 +142,19 @@ def notes(trades, today):
         items.append(it)
     held = {h["ticker"] for h in hs if h["shares"] > 1e-9}
     bought = {t["ticker"] for t in trades if t["side"] == "buy" and t["date"][:7] == str(today)[:7]}
-    for s in sw.get("new", []):
-        if s not in held:
-            c = next((x["close"] for x in sw["signals"] if x["symbol"] == s), None)
-            items.append(dict(ticker=s, ccy="USD", horizon="swing", action="Buy", last=c, ret=None,
-                              why="Bull flag on the last close. Buy at the next open and hold about 3 months.",
-                              sell_if=f"Sell if it falls 15% below your buy price{f' (about ${c*0.85:,.2f})' if c else ''}."))
+    if pk:
+        for x in pk.get("weeks", [])[:5] + [m for m in pk.get("months", []) if m["action"] == "Buy"][:pk["budget"]["months_new_per_month"]]:
+            if x["ticker"] in held: continue
+            items.append(dict(ticker=x["ticker"], ccy="USD", horizon="swing" if x["horizon"] == "weeks" else "long", action="Buy", last=x["close"], ret=None,
+                              why=f"{x['why']} Buy about S${x['size_sgd']:,.0f} ({x['shares']} shares) at the next open; most you lose is about S${x['max_loss_sgd']:,.0f}. Hold {x['hold']}.",
+                              sell_if=x["sell_if"]))
+    else:
+        for s in sw.get("new", []):
+            if s not in held:
+                c = next((x["close"] for x in sw["signals"] if x["symbol"] == s), None)
+                items.append(dict(ticker=s, ccy="USD", horizon="swing", action="Buy", last=c, ret=None,
+                                  why="Bull flag on the last close. Buy at the next open and hold about 3 months.",
+                                  sell_if=f"Sell if it falls 15% below your buy price{f' (about ${c*0.85:,.2f})' if c else ''}."))
     order = {"Sell": 0, "Sell part": 1, "Buy": 2, "Hold": 3}
     items.sort(key=lambda x: order.get(x["action"], 9))
     act = [i for i in items if i["action"] != "Hold"]

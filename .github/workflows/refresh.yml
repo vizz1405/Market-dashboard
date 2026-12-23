@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 pipeline/fetch_prices.py data/prices
           python3 -W ignore pipeline/swing.py
+          if [ -f pipeline/picks.py ]; then python3 -W ignore pipeline/picks.py; fi
       - name: Run the rules and build the dashboard data
         run: |
           python3 pipeline/make_site_data.py data/prices site/data
