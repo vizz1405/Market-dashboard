@@ -108,7 +108,7 @@
   }
 
   function alertsCard() {
-    return `<h2>Alerts</h2><div class="card"><p class="sub" style="margin:0">Each morning after the 7:35 AM run, Claude's daily review tells you in the Claude app when a holding needs action, for example "1 holding to sell part", with a link back here. Claude sees only those counts, never your stocks, so open this tab for the details.</p></div>`;
+    return `<h2>Alerts</h2><div class="card"><p class="sub" style="margin:0">Each morning after the 7:35 AM run, Claude's daily review messages you in the Claude app with what to Buy, Hold or Sell, naming each stock, with a link back here. For that, add your passphrase once as the environment variable <code>TRADES_KEY</code> in the Claude project's settings (Cloud environment). Without it, the message gives only counts, such as "1 holding to sell part".</p></div>`;
   }
 
   function viewOpen() {
