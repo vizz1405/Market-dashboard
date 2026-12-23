@@ -41,7 +41,7 @@ jobs:
           git add daytrade site/data/daytrade
           git diff --cached --quiet && exit 0
           git commit -m "Day trading update $(TZ=America/New_York date '+%Y-%m-%d %H:%M') NY"
-          for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
+          for i in 1 2 3 4; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
       - uses: actions/upload-pages-artifact@v3
         if: steps.window.outputs.ran == 'yes'
         with:

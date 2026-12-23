@@ -27,7 +27,9 @@ jobs:
       - run: pip install "pandas>=2.2" numpy
       - name: Download latest closes (Yahoo Finance)
         if: github.event_name != 'push'
-        run: python3 pipeline/fetch_prices.py data/prices
+        run: |
+          python3 pipeline/fetch_prices.py data/prices
+          python3 -W ignore pipeline/swing.py
       - name: Run the rules and build the dashboard data
         run: |
           python3 pipeline/make_site_data.py data/prices site/data
@@ -37,9 +39,9 @@ jobs:
         run: |
           git config user.name "dashboard-bot"
           git config user.email "dashboard-bot@users.noreply.github.com"
-          git add data site/data ':!site/data/daytrade'
+          git add data swing site/data ':!site/data/daytrade'
           git diff --cached --quiet || git commit -m "Daily refresh $(date -u +%Y-%m-%d)"
-          for i in 1 2 3 4; do git pull --rebase origin main && git push && break; sleep 5; done
+          for i in 1 2 3 4; do git pull --rebase --autostash origin main && git push && break; sleep 5; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

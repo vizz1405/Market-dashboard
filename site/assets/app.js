@@ -172,6 +172,18 @@
         ${meter(p.gap, p.signal)}
         <p class="sub">${p.gap >= 0 ? `${pc(p.gap, 1, false)} above the line.` : `${pc(Math.abs(p.gap), 1, false)} below the line.`} ${p.signal ? (p.gap >= 0 ? "A close under it means sell to cash." : "") : (p.gap < 0 ? "A close over it means buy back." : "")}</p>
       </a>`).join("") + `</div>`;
+    try {
+      const [sw, dtd, pl, wl] = await Promise.all([load("swing.json"), load("daytrade/today.json"), load("plan.json"), load("watchlist.json")]);
+      const ym = new Date().toISOString().slice(0, 7), rot = pl.rotation.find((r) => r.month === ym);
+      const wlBuy = wl.tickers.filter((t) => t.status === "Entry").map((t) => t.ticker);
+      const dayTxt = dtd.pick ? `Buy <b>${dtd.pick.symbol}</b> tonight, sell by 12:55 AM.` : dtd.trades && dtd.trades.some((t) => t.status === "open") ? `Holding ${dtd.trades.find((t) => t.status === "open").symbol}.` : `Picked live from 10:35 PM SGT on trading nights.`;
+      h += `<h2>Buy today</h2><div class="grid g3">
+        <a class="card link" href="#/trade"><div class="card-h"><div><h3>Day trade</h3><p class="sub">Hold for hours</p></div><span class="chip">Paper</span></div><p class="sub" style="margin:0">${dayTxt}</p></a>
+        <a class="card link" href="#/trade/swing"><div class="card-h"><div><h3>Swing</h3><p class="sub">Hold about 3 months</p></div><span class="chip">${sw.new.length} new</span></div>
+          <p class="sub" style="margin:0">${sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today."}</p></a>
+        <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">S$500/month</span></div>
+          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div>`;
+    } catch (e) { console.warn(e); }
     h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
       const w = o.watch;
@@ -535,6 +547,7 @@
       <div class="card"><div class="label">Overall loss</div><div class="kpi neg">${usd(s.gross_loss)}</div><div class="small muted">${s.losses} losing trade${s.losses === 1 ? "" : "s"}</div></div>
       <div class="card"><div class="label">Net</div><div class="kpi ${cls(s.net)}">${sgn(s.net)}</div><div class="small muted">Account ${usd(s.account)} · ${s.trades} trades</div></div></div>`;
     h += `<p class="small muted" style="margin:10px 2px 0">With ${usd(L.capital, 0)}: max loss ${usd(L.max_loss)} a trade, at most ${usd(L.pos_cap, 0)} in one stock, stop for the day at -${usd(L.day_stop, 0)}. To change capital, tap Edit, add a line like <code>2027-01-04,800,added money</code>, then Commit. The page updates in about a minute.</p>`;
+    h += `<a class="card link" href="#/trade/swing" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center"><div><h3>Swing trades</h3><p class="sub" style="margin:2px 0 0">Bull flags held about 3 months, picked each morning</p></div><span class="chip">Open ›</span></a>`;
     // buy plan
     h += `<h2>Buy plan</h2>`;
     if (!todayLive) h += `<div class="card">${keys([`Next session: <b>${dmy(nxt)}</b>. The page starts updating at 10:35 PM Singapore time and refreshes every 10 minutes until about 1:00 AM.`, `A Buy appears here when a stock meets all five rules. On about half of days none does, and the plan is to not trade.`])}</div>`;
@@ -588,6 +601,33 @@
     return h;
   }
 
+  // ---------- swing ideas ----------
+  async function viewSwing() {
+    const w = await load("swing.json");
+    const act = w.ideas.filter((i) => i.status !== "sold"), done = w.ideas.filter((i) => i.status === "sold");
+    let h = `<a class="back" href="#/trade">‹ Trading</a><section class="hero"><p class="eyebrow">Closes to ${dmy(w.as_of)} · updated each morning</p><h1>Swing trades</h1>
+      <p class="lede">${w.new.length ? `<b>Buy at the next open: ${w.new.join(", ")}.</b>` : `<b>No new swing buy today.</b>`} Hold about 3 months. Sell if a stock falls 15% below your buy price.</p></section>`;
+    h += `<h2>Today's bull flags</h2>`;
+    h += w.signals.length ? `<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Stock</th><th class="r">Close</th><th class="r">Ran up</th><th class="r">Flag range</th><th class="r">Sell if below</th><th>Plan</th></tr></thead><tbody>
+      ${w.signals.map((x, i) => `<tr class="${i < 5 ? "hl" : ""}"><td>${esc(x.symbol)}</td><td class="r">${usd(x.close)}</td><td class="r pos">${pc(x.run_up, 0)}</td><td class="r">${pc(x.range5, 1, false)}</td><td class="r">${usd(x.close * 0.85)}</td><td>${i < 5 ? "Buy" : "Watch"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">Bold rows are the 5 most traded. The stop is 15% below your actual buy price; the figure shown uses today's close.</p></div>`
+      : `<div class="card"><p class="sub" style="margin:0">No stock matched the bull flag rule on the last close.</p></div>`;
+    const row = (i) => { const sell = i.status === "holding" && (+i.last <= +i.stop); const days = i.days_held ? +i.days_held : 0;
+      return `<tr><td>${esc(i.symbol)}</td><td>${i.buy_date ? dm(i.buy_date) : "next open"}</td><td class="r">${i.buy ? usd(+i.buy) : "–"}</td><td class="r">${usd(+(i.sell || i.last))}</td><td class="r ${cls(+i.ret)}">${i.ret ? pc(+i.ret) : "–"}</td>
+      <td>${i.status === "sold" ? `Sold (${i.how === "stop" ? "stop" : "3 months up"})` : i.status === "pending" ? "Buy at open" : sell ? `<span class="neg">Sell: stop hit</span>` : `Hold · ${Math.max(0, 60 - days)} trading days left`}</td></tr>`; };
+    const thead = `<thead><tr><th>Stock</th><th>Bought</th><th class="r">Buy</th><th class="r">Now / sold</th><th class="r">Return</th><th>Status</th></tr></thead>`;
+    h += `<h2>Open ideas</h2>` + (act.length ? `<div class="card"><div class="scroll"><table class="tbl">${thead}<tbody>${act.map(row).join("")}</tbody></table></div></div>` : `<div class="card"><p class="sub" style="margin:0">None yet.</p></div>`);
+    if (done.length) h += `<h2>Closed ideas</h2><div class="card"><div class="scroll"><table class="tbl">${thead}<tbody>${done.map(row).join("")}</tbody></table></div></div>`;
+    const t = w.test;
+    h += `<h2>How well this has worked</h2><div class="card">${keys([
+      `Tested on ${t.signals.toLocaleString()} bull flags in 188 liquid US stocks, ${t.years}: average <b>${pc(t.avg)}</b> a trade over about 3 months, ${pc(t.win, 0, false)} winners.`,
+      `A random one of these stocks held 3 months made ${pc(t.baseline_avg)}, so the edge is small. The 15% stop mostly cuts the worst trades: the worst 5% lost about ${pc(Math.abs(t.worst5), 0, false)} instead of about 31%.`,
+      `Other scanner setups (20-day breakout, reclaiming the 20-day average) did no better than random, so they are left out. Buying oversold stocks worked mainly in falling markets.`,
+      `The stocks were picked today, so ones that went bust are missing and results look better than they would have been.`,
+    ])}</div><p class="small muted" style="margin-top:20px">Educational, not advice.</p>`;
+    return h;
+  }
+
   async function viewPlan() {
     const [p, o] = await Promise.all([load("plan.json"), load("overview.json")]);
     const ym = new Date().toISOString().slice(0, 7);
@@ -620,6 +660,7 @@
       else if (parts[0] === "plan") html = await viewPlan();
       else if (parts[0] === "watch" && parts[1]) html = await viewWatchTicker(decodeURIComponent(parts[1]));
       else if (parts[0] === "watch") html = await viewWatch();
+      else if (parts[0] === "trade" && parts[1] === "swing") html = await viewSwing();
       else if (parts[0] === "trade") html = await viewTrade();
       else html = await viewToday();
       $app.innerHTML = html;
