@@ -161,6 +161,32 @@ def main():
     out = notes(trades, today)
     json.dump(encrypt(out, pw), open(os.path.join(PRIV, "alerts.enc"), "w"))
     print(f"holdings: {len(trades)} trades, {len(out['items'])} notes, {out['action_count']} need action")
+    notify(out)
+
+
+def notify(out):
+    """Morning phone alert through ntfy. The text names no stock you hold: only how many holdings need
+    action, plus today's public swing ideas. Sent on the scheduled run only, and only if something needs action."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic or os.environ.get("EVENT") == "push":
+        return
+    act = [i for i in out["items"] if i.get("shares") and i["action"] != "Hold"]
+    ideas = [i["ticker"] for i in out["items"] if not i.get("shares") and i["action"] == "Buy" and i["horizon"] == "swing"]
+    if not act and not ideas:
+        return
+    parts = []
+    for a in ("Sell", "Sell part", "Buy"):
+        n = sum(1 for i in act if i["action"] == a)
+        if n: parts.append(f"{n} holding{'s' if n > 1 else ''} to {a.lower()}")
+    body = ("; ".join(parts) + ". Open My trades for details." if parts else "No holding needs action today.")
+    if ideas: body += f" Swing buy ideas: {', '.join(ideas)}."
+    req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=body.encode(), method="POST", headers={
+        "Title": "My trades: action needed" if parts else "My trades: new buy ideas", "Priority": "high" if any(i["action"] == "Sell" for i in act) else "default",
+        "Click": "https://vizz1405.github.io/Market-dashboard/#/mine", "Tags": "chart_with_upwards_trend"})
+    try:
+        urllib.request.urlopen(req, timeout=20); print("holdings: phone alert sent")
+    except Exception as e:
+        print("holdings: phone alert failed", type(e).__name__)
 
 
 if __name__ == "__main__":
