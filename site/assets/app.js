@@ -175,15 +175,15 @@
     h += `<div id="mineBanner" style="margin-top:16px"></div>`;
     try {
       const [sw, dtd, pl, wl] = await Promise.all([load("swing.json"), load("daytrade/today.json"), load("plan.json"), load("watchlist.json")]);
-      const ym = new Date().toISOString().slice(0, 7), rot = pl.rotation.find((r) => r.month === ym);
+      const ym = new Date().toISOString().slice(0, 7);
       const wlBuy = wl.tickers.filter((t) => t.status === "Entry").map((t) => t.ticker);
       const dayTxt = dtd.pick ? `Buy <b>${dtd.pick.symbol}</b> tonight, sell by 12:55 AM.` : dtd.trades && dtd.trades.some((t) => t.status === "open") ? `Holding ${dtd.trades.find((t) => t.status === "open").symbol}.` : `Picked live from 10:35 PM SGT on trading nights.`;
       h += `<h2>Buy today</h2><div class="grid g3">
         <a class="card link" href="#/trade"><div class="card-h"><div><h3>Day trade</h3><p class="sub">Hold for hours</p></div><span class="chip">Paper</span></div><p class="sub" style="margin:0">${dayTxt}</p></a>
         <a class="card link" href="#/trade/swing"><div class="card-h"><div><h3>Swing</h3><p class="sub">Hold about 3 months</p></div><span class="chip">${sw.new.length} new</span></div>
           <p class="sub" style="margin:0">${sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today."}</p></a>
-        <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">S$500/month</span></div>
-          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
+        <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">Watchlist</span></div>
+          <p class="sub" style="margin:0">${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
     } catch (e) { console.warn(e); }
     h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
@@ -631,12 +631,11 @@
 
   async function viewPlan() {
     const [p, o] = await Promise.all([load("plan.json"), load("overview.json")]);
-    const ym = new Date().toISOString().slice(0, 7);
     let h = `<section class="hero"><p class="eyebrow">${esc(p.budget)}</p><h1>Plan</h1><p class="lede">Buy every month. Let the trend rules decide only when to step aside into SGD cash.</p></section>`;
     h += `<div class="grid g3">${o.plan.map((x) => `<a class="card link" href="#/market/${x.key}"><div class="card-h"><div><h3>${x.label}</h3><p class="sub">${esc(x.market)} · ${esc(x.rule)}</p></div>${pill(x.signal)}</div>
       <p class="sub">${x.signal ? "Hold. Sell to cash if the" : "Stay in cash. Buy back if the"} ${dm(x.month_end)} close is ${x.signal ? "below" : "above"} <b class="num">${nf(x.level)}</b>.</p></a>`).join("")}</div>`;
     h += `<h2>Rules</h2><div class="grid g2">${p.rules.map((r) => `<div class="card"><h3>${esc(r.title)}</h3><p class="sub" style="font-size:16px">${esc(r.text)}</p></div>`).join("")}</div>`;
-    h += `<h2>Buying rotation</h2><div class="card"><ul class="timeline">${p.rotation.map((r) => `<li class="${r.month === ym ? "now" : ""}"><span class="m">${my(r.month + "-01")}</span><span>${esc(r.buy)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ""}</span></li>`).join("")}</ul></div>`;
+
     h += `<h2>Daily routine</h2><div class="card">${keys([
       `This dashboard refreshes at <b>7:35 AM Singapore time, Tuesday to Saturday</b>, after the US close.`,
       `Check <a href="#/today">Today</a>: a red alert means a rule is within 2% of its line or has crossed it.`,

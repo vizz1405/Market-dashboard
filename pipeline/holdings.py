@@ -127,12 +127,6 @@ def notes(trades, today):
             items.append(dict(ticker=s, ccy="USD", horizon="swing", action="Buy", last=c, ret=None,
                               why="Bull flag on the last close. Buy at the next open and hold about 3 months.",
                               sell_if=f"Sell if it falls 15% below your buy price{f' (about ${c*0.85:,.2f})' if c else ''}."))
-    rot = next((r for r in plan["rotation"] if r["month"] == str(today)[:7]), None)
-    if rot:
-        todo = [t.strip() for t in rot["buy"].split(",") if t.strip() and t.strip() not in bought]
-        for t in todo:
-            items.append(dict(ticker=t, ccy="SGD", horizon="long", action="Buy", last=None, ret=None,
-                              why=f"This month's long-term buy. {rot.get('note', '')}".strip(), sell_if="Hold for months to years. Sell only when the trend rule says sell."))
     order = {"Sell": 0, "Sell part": 1, "Buy": 2, "Hold": 3}
     items.sort(key=lambda x: order.get(x["action"], 9))
     act = [i for i in items if i["action"] != "Hold"]

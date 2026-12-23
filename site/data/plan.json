@@ -22,40 +22,5 @@
    "text": "Down 25%, below its 200-day average and cut to hold: replace it."
   }
  ],
- "rotation": [
-  {
-   "month": "2026-12",
-   "buy": "AMZN, YUMC",
-   "note": "S$250 / S$250. MSFT dropped 11 Dec after closing below its 200-day average. If AMZN also closes below its 200-day, put all S$500 into YUMC."
-  },
-  {
-   "month": "2027-01",
-   "buy": "DBS"
-  },
-  {
-   "month": "2027-02",
-   "buy": "GOOGL, AVGO"
-  },
-  {
-   "month": "2027-03",
-   "buy": "SCHW plus savings"
-  },
-  {
-   "month": "2027-04",
-   "buy": "China Merchants Bank (100-share lot)"
-  },
-  {
-   "month": "2027-05",
-   "buy": "A17U (CapitaLand Ascendas REIT)"
-  },
-  {
-   "month": "2027-06",
-   "buy": "Save"
-  },
-  {
-   "month": "2027-07",
-   "buy": "Ping An (100-share lot)"
-  }
- ],
  "fees": "POEMS Cash Plus: US 0 commission with fractional shares; SGX 0.08% with no minimum; China A 0.12% with a CNH60 minimum and 100-share lots; dividend fee 1%, minimum S$1."
 }
