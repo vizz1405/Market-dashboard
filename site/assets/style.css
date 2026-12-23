@@ -259,3 +259,47 @@ details.more[open] summary { margin-bottom: 8px; }
   .wl-g { grid-column: 1 / 3; order: 4; } .wl-f { grid-column: 1 / 3; justify-content: flex-start; order: 5; } .wl-p { order: 2; }
   .tabs a span { font-size: 10px; }
 }
+
+/* day trading */
+.kpis .label { font-size: 13px; color: var(--text3); }
+.kpis .kpi { font-size: 30px; font-weight: 700; letter-spacing: -.022em; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.mini { gap: 12px; margin: 4px 0 14px; } .mini div { background: var(--fill); border-radius: 12px; padding: 10px 12px; }
+.mini span { display: block; font-size: 12px; color: var(--text3); } .mini b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.card.buy { box-shadow: 0 0 0 2px color-mix(in srgb, var(--green2) 50%, transparent), var(--shadow); }
+.steps { list-style: none; margin: 0 0 12px; padding: 0; counter-reset: s; }
+.steps li { position: relative; padding: 8px 0 8px 30px; border-top: 1px solid var(--line); font-size: 15px; }
+.steps li:first-child { border-top: 0; }
+.steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: var(--fill); color: var(--text2); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.steps li.done::before { content: "✓"; background: color-mix(in srgb, var(--green2) 20%, transparent); color: var(--green); }
+.steps b { display: block; font-weight: 600; } .steps span { color: var(--text2); font-size: 13px; }
+.wl-r.dt { grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1.6fr) auto; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--fill); padding: 1px 5px; border-radius: 5px; }
+@media (max-width: 700px) { .kpis .kpi { font-size: 22px; } .wl-r.dt { grid-template-columns: minmax(0, 1fr) auto; } .tabs a span { font-size: 9.5px; } }
+
+/* ---------- My trades ---------- */
+.mform { display: grid; gap: 12px; }
+.mform.grid-f { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); align-items: end; }
+.mform .wide { grid-column: 1 / -1; }
+.fld { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--text2); }
+.fld input, .fld select { font: inherit; font-size: 16px; color: var(--text); background: var(--fill); border: 1px solid transparent; border-radius: 10px; padding: 0 12px; height: 44px; width: 100%; -webkit-appearance: none; appearance: none; }
+.fld select { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.fld input:focus, .fld select:focus, .btn:focus-visible, .seg button:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text2); min-height: 32px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--blue); }
+.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn { height: 44px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font: inherit; font-size: 16px; font-weight: 600; padding: 0 20px; cursor: pointer; }
+.btn:disabled { opacity: .5; }
+.msg { font-size: 14px; color: var(--text2); }
+.seg { display: flex; background: var(--fill); border-radius: 10px; padding: 3px; height: 44px; }
+.seg button { flex: 1; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--text2); border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.linkbtn { background: none; border: 0; padding: 6px 0; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); margin-top: 8px; }
+.notes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.num { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.card.note.sell { box-shadow: 0 0 0 2px color-mix(in srgb, var(--red2) 45%, transparent), var(--shadow); }
+.pill.part { color: var(--orange); background: color-mix(in srgb, var(--orange2) 16%, transparent); }
+.msteps { margin: 0; padding-left: 22px; display: grid; gap: 16px; font-size: 15px; }
+.msteps li { padding-left: 4px; }
+.msteps code { background: var(--fill); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+.mine-banner.act { box-shadow: 0 0 0 2px color-mix(in srgb, var(--red2) 45%, transparent), var(--shadow); }

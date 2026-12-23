@@ -24,20 +24,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "pandas>=2.2" numpy
+      - run: pip install "pandas>=2.2" numpy cryptography
       - name: Download latest closes (Yahoo Finance)
         if: github.event_name != 'push'
-        run: python3 pipeline/fetch_prices.py data/prices
+        run: |
+          python3 pipeline/fetch_prices.py data/prices
+          python3 -W ignore pipeline/swing.py
       - name: Run the rules and build the dashboard data
-        run: python3 pipeline/make_site_data.py data/prices site/data
+        run: |
+          python3 pipeline/make_site_data.py data/prices site/data
+          python3 pipeline/daytrade_engine.py --summary-only
+      - name: Buy, Hold and Sell notes for my locked trades
+        env:
+          TRADES_KEY: ${{ secrets.TRADES_KEY }}
+        run: python3 -W ignore pipeline/holdings.py
       - name: Save refreshed data
         if: github.event_name != 'push'
         run: |
           git config user.name "dashboard-bot"
           git config user.email "dashboard-bot@users.noreply.github.com"
-          git add data site/data
+          git add data swing site/data ':!site/data/daytrade'
           git diff --cached --quiet || git commit -m "Daily refresh $(date -u +%Y-%m-%d)"
-          git push
+          for i in 1 2 3 4; do git pull --rebase --autostash origin main && git push && break; sleep 5; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
