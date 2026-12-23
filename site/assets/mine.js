@@ -108,13 +108,7 @@
   }
 
   function alertsCard() {
-    return `<h2>Email alerts</h2><div class="card">
-      <p class="sub" style="margin:0 0 12px">Each morning after the 7:35 AM run, you get an email from yourself listing every holding with Buy, Hold, Sell or Sell part, why, and the price to sell at. The subject line names anything that needs action. Set it up once:</p>
-      <ol class="msteps">
-        <li><b>Turn on 2-Step Verification</b> for your Google account, if it is not on yet: <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noopener">Google 2-Step Verification</a>.</li>
-        <li><b>Make an app password.</b> Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App passwords</a>, type Dashboard as the name and click Create. Copy the 16-letter password it shows.</li>
-        <li><b>Give both to the morning run.</b> Open <a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">New repository secret</a> twice:<br>Name <code>GMAIL_USER</code>, Secret your Gmail address.<br>Name <code>GMAIL_APP_PASSWORD</code>, Secret the 16-letter password.</li></ol>
-      <p class="small muted" style="margin:12px 0 0">The app password is kept only as a GitHub secret, which nobody can read back. You can delete it anytime on the App passwords page.</p></div>`;
+    return `<h2>Alerts</h2><div class="card"><p class="sub" style="margin:0">Each morning after the 7:35 AM run, Claude's daily review tells you in the Claude app when a holding needs action, for example "1 holding to sell part", with a link back here. Claude sees only those counts, never your stocks, so open this tab for the details.</p></div>`;
   }
 
   function viewOpen() {

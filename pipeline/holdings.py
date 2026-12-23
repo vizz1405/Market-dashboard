@@ -165,39 +165,15 @@ def main():
 
 
 def notify(out):
-    """Morning email to Vizz's own Gmail, sent from that same account with an app password.
-    Secrets: GMAIL_USER, GMAIL_APP_PASSWORD. Scheduled runs only. Nothing about holdings is printed,
-    because run logs are public."""
-    import smtplib, ssl
-    from email.message import EmailMessage
-    user, pw = os.environ.get("GMAIL_USER", "").strip(), os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
-    if not user or not pw or os.environ.get("EVENT") == "push":
-        return
-    items = out["items"]
-    if not items:
-        return
-    act = [i for i in items if i.get("shares") and i["action"] != "Hold"]
-    sym = {"USD": "$", "SGD": "S$", "CNY": "¥"}
-    def line(i):
-        bits = [f"{i['action'].upper()}  {i['ticker']}"]
-        if i.get("last") is not None: bits.append(f"last {sym.get(i.get('ccy'), '$')}{i['last']:,.2f}")
-        if i.get("ret") is not None: bits.append(f"{i['ret']*100:+.1f}% on your cost")
-        t = " · ".join(bits) + f"\n   {i['why']}"
-        if i.get("sell_if"): t += f"\n   {i['sell_if']}"
-        return t
-    groups = [("Needs action", act), ("Buy ideas", [i for i in items if not i.get("shares")]), ("Hold", [i for i in items if i.get("shares") and i["action"] == "Hold"])]
-    body = f"{out['summary']}\n\n" + "\n\n".join(f"{g}\n" + "\n".join(line(i) for i in L) for g, L in groups if L)
-    body += "\n\nOpen My trades: https://vizz1405.github.io/Market-dashboard/#/mine\nEducational, not advice. Place orders yourself on POEMS."
-    m = EmailMessage()
-    m["Subject"] = ("My trades: " + ", ".join(f"{i['action']} {i['ticker']}" for i in act)) if act else f"My trades: nothing to sell today ({out['as_of']})"
-    m["From"] = m["To"] = user
-    m.set_content(body)
-    try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30) as s:
-            s.login(user, pw); s.send_message(m)
-        print("holdings: email sent")
-    except Exception as e:
-        print("holdings: email failed", type(e).__name__)
+    """Public, name-free summary for Claude's 7:35 AM review, which passes it on as a notification.
+    It holds counts only (no stock you hold, no prices), plus the already-public swing ideas."""
+    act = [i for i in out["items"] if i.get("shares")]
+    pub = dict(as_of=out["as_of"], generated=dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+               sell=sum(1 for i in act if i["action"] == "Sell"), sell_part=sum(1 for i in act if i["action"] == "Sell part"),
+               hold=sum(1 for i in act if i["action"] == "Hold"),
+               swing_buy_ideas=[i["ticker"] for i in out["items"] if not i.get("shares") and i["action"] == "Buy" and i["horizon"] == "swing"],
+               link="https://vizz1405.github.io/Market-dashboard/#/mine")
+    json.dump(pub, open(os.path.join(PRIV, "summary.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
