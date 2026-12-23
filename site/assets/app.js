@@ -172,6 +172,7 @@
         ${meter(p.gap, p.signal)}
         <p class="sub">${p.gap >= 0 ? `${pc(p.gap, 1, false)} above the line.` : `${pc(Math.abs(p.gap), 1, false)} below the line.`} ${p.signal ? (p.gap >= 0 ? "A close under it means sell to cash." : "") : (p.gap < 0 ? "A close over it means buy back." : "")}</p>
       </a>`).join("") + `</div>`;
+    h += `<div id="mineBanner" style="margin-top:16px"></div>`;
     try {
       const [sw, dtd, pl, wl] = await Promise.all([load("swing.json"), load("daytrade/today.json"), load("plan.json"), load("watchlist.json")]);
       const ym = new Date().toISOString().slice(0, 7), rot = pl.rotation.find((r) => r.month === ym);
@@ -182,7 +183,7 @@
         <a class="card link" href="#/trade/swing"><div class="card-h"><div><h3>Swing</h3><p class="sub">Hold about 3 months</p></div><span class="chip">${sw.new.length} new</span></div>
           <p class="sub" style="margin:0">${sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today."}</p></a>
         <a class="card link" href="#/plan"><div class="card-h"><div><h3>Long-term</h3><p class="sub">Hold months to years</p></div><span class="chip">S$500/month</span></div>
-          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it on your <a href="https://claude.ai/artifact/5yAszXxANy9HkoLHZoKsuT" target="_blank" rel="noopener">private trade log</a>. Your Buy, Hold and Sell notes appear there each morning.</p>`;
+          <p class="sub" style="margin:0">${rot ? `This month: <b>${esc(rot.buy)}</b>.` : ""} ${wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet."} Sell only when the market's trend rule says sell.</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
     } catch (e) { console.warn(e); }
     h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
@@ -649,7 +650,7 @@
   async function route() {
     destroyCharts();
     const parts = (location.hash.replace(/^#\/?/, "") || "today").split("/");
-    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade" }[parts[0]] || "today";
+    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade", mine: "mine" }[parts[0]] || "today";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     try {
       let html;
@@ -662,8 +663,10 @@
       else if (parts[0] === "watch") html = await viewWatch();
       else if (parts[0] === "trade" && parts[1] === "swing") html = await viewSwing();
       else if (parts[0] === "trade") html = await viewTrade();
+      else if (parts[0] === "mine") { $app.innerHTML = `<div id="mine"></div>`; await window.Mine.mount(document.getElementById("mine")); return; }
       else html = await viewToday();
       $app.innerHTML = html;
+      if (!parts[0] || parts[0] === "today") window.Mine?.banner().then((b) => { const el = document.getElementById("mineBanner"); if (el && b) el.innerHTML = b; });
     } catch (e) {
       console.error(e);
       $app.innerHTML = `<section class="hero"><h1>Couldn't load</h1><p class="lede">${esc(e.message)}. Check your connection and refresh.</p></section>`;

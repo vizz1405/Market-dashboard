@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "pandas>=2.2" numpy
+      - run: pip install "pandas>=2.2" numpy cryptography
       - name: Download latest closes (Yahoo Finance)
         if: github.event_name != 'push'
         run: |
@@ -34,6 +34,10 @@ jobs:
         run: |
           python3 pipeline/make_site_data.py data/prices site/data
           python3 pipeline/daytrade_engine.py --summary-only
+      - name: Buy, Hold and Sell notes for my locked trades
+        env:
+          TRADES_KEY: ${{ secrets.TRADES_KEY }}
+        run: python3 -W ignore pipeline/holdings.py
       - name: Save refreshed data
         if: github.event_name != 'push'
         run: |
