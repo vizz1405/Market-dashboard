@@ -3,6 +3,7 @@ name: Refresh data and publish
 on:
   schedule:
     - cron: "35 23 * * 1-5"   # 7:35 AM Singapore time, Tuesday to Saturday (after the US close)
+    - cron: "5 0 * * 2-6"     # backup 8:05 AM Singapore time; does nothing if today's refresh already ran
   push:
     branches: [main]
   workflow_dispatch:
@@ -19,40 +20,55 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.guard.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Skip the backup run if today's refresh already ran
+        id: guard
+        run: |
+          if [ "${{ github.event.schedule }}" = "5 0 * * 2-6" ] && [ "$(cat data/last_refresh.txt 2>/dev/null)" = "$(TZ=Asia/Singapore date +%F)" ]; then
+            echo "Today's refresh already ran; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "pandas>=2.2" numpy cryptography
+      - if: steps.guard.outputs.skip != 'true'
+        run: pip install "pandas>=2.2" numpy cryptography
       - name: Download latest closes (Yahoo Finance)
-        if: github.event_name != 'push'
+        if: steps.guard.outputs.skip != 'true' && (github.event_name != 'push')
         run: |
           python3 pipeline/fetch_prices.py data/prices
           python3 -W ignore pipeline/swing.py
           if [ -f pipeline/picks.py ]; then python3 -W ignore pipeline/picks.py; fi
       - name: Run the rules and build the dashboard data
+        if: steps.guard.outputs.skip != 'true'
         run: |
           python3 pipeline/make_site_data.py data/prices site/data
           python3 pipeline/daytrade_engine.py --summary-only
       - name: Buy, Hold and Sell notes for my locked trades
+        if: steps.guard.outputs.skip != 'true'
         env:
           TRADES_KEY: ${{ secrets.TRADES_KEY }}
         run: python3 -W ignore pipeline/holdings.py
       - name: Save refreshed data
-        if: github.event_name != 'push'
+        if: steps.guard.outputs.skip != 'true' && (github.event_name != 'push')
         run: |
           git config user.name "dashboard-bot"
           git config user.email "dashboard-bot@users.noreply.github.com"
+          TZ=Asia/Singapore date +%F > data/last_refresh.txt
           git add data swing site/data ':!site/data/daytrade'
           git diff --cached --quiet || git commit -m "Daily refresh $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4; do git pull --rebase --autostash origin main && git push && break; sleep 5; done
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.guard.outputs.skip != 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
