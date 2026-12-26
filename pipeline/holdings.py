@@ -115,14 +115,18 @@ def notes(trades, today):
             if last <= stop: it.update(action="Sell", why=f"Closed {sym}{last:,.2f}, 15% or more below your average cost. The swing rule says sell.")
             elif days >= 60: it.update(action="Sell", why=f"Held {days} trading days. The swing rule sells after about 3 months.")
             else: it.update(action="Hold", why=f"Held {days} of about 60 trading days.", sell_if=f"Sell if it closes below {sym}{stop:,.2f}, otherwise sell around {sell_by.day} {sell_by.strftime('%b %Y')}.")
-        elif h["horizon"] == "long" and pk and h["market"] == "US":
+        elif h["horizon"] == "long" and pk and (h["market"] == "US" or (h["market"] in ("SG", "SGX") and "SG" in pk.get("markets", {}))):
             # MONTHS rule (picks.py): month-end checks against the last completed month-end, 25% stop any day.
-            mk = pk["market"]; me = mk["month_end"]; c = [x for _, x in cl]; stop = avg * 0.75
+            pm = pk.get("markets", {}).get("SG" if h["market"] in ("SG", "SGX") else "US")
+            mk = dict(month_end=pm["month_end"], spy_above_10m=pm["gate_above_10m"]) if pm else pk["market"]
+            keep_list = pm["leaders_keep"] if pm else pk.get("leaders_keep", [])
+            gname = "Straits Times Index" if h["market"] in ("SG", "SGX") else "S&P 500"
+            me = mk["month_end"]; c = [x for _, x in cl]; stop = avg * 0.75
             upto = [x for d, x in cl if str(d) <= me]; m200 = sum(upto[-200:]) / 200 if len(upto) >= 200 else None
             checked = h["first"] < me
             if last <= stop: it.update(action="Sell", why=f"Closed {sym}{last:,.2f}, 25% or more below your average cost. The months rule says sell.")
-            elif checked and not mk["spy_above_10m"]: it.update(action="Sell", why=f"The S&P 500 closed {me} below its 10-month average. The months rule moves to cash.")
-            elif checked and h["ticker"] not in pk.get("leaders_keep", []): it.update(action="Sell", why=f"No longer in the top 25 by 12-month return at the {me} month-end.")
+            elif checked and not mk["spy_above_10m"]: it.update(action="Sell", why=f"The {gname} closed {me} below its 10-month average. The months rule moves to cash.")
+            elif checked and h["ticker"] not in keep_list and yahoo_symbol(h["ticker"], h["market"]) not in keep_list: it.update(action="Sell", why=f"No longer in the top 25 by 12-month return at the {me} month-end.")
             elif checked and m200 and upto[-1] < m200: it.update(action="Sell", why=f"Closed the {me} month-end below its 200-day average.")
             else: it.update(action="Hold", why="Still a 12-month leader. Checked again at each month-end.",
                             sell_if=f"Sell at a month-end outside the top 25 or below its 200-day average, or any day below {sym}{stop:,.2f}.")
@@ -143,9 +147,12 @@ def notes(trades, today):
     held = {h["ticker"] for h in hs if h["shares"] > 1e-9}
     bought = {t["ticker"] for t in trades if t["side"] == "buy" and t["date"][:7] == str(today)[:7]}
     if pk:
-        for x in pk.get("weeks", [])[:5] + [m for m in pk.get("months", []) if m["action"] == "Buy"][:pk["budget"]["months_new_per_month"]]:
+        src = ([x for v in pk["markets"].values() for x in v.get("ideas", []) if x.get("action") == "Buy" and not x.get("too_big")] if "markets" in pk
+               else pk.get("weeks", [])[:5] + [m for m in pk.get("months", []) if m["action"] == "Buy"][:pk["budget"]["months_new_per_month"]])
+        for x in src[:8]:
             if x["ticker"] in held: continue
-            items.append(dict(ticker=x["ticker"], ccy="USD", horizon="swing" if x["horizon"] == "weeks" else "long", action="Buy", last=x["close"], ret=None,
+            hz = x.get("setup") or x.get("horizon")
+            items.append(dict(ticker=x["ticker"], ccy=x.get("ccy", "USD"), horizon="swing" if hz == "weeks" else "long", action="Buy", last=x["close"], ret=None,
                               why=f"{x['why']} Buy about S${x['size_sgd']:,.0f} ({x['shares']} shares) at the next open; most you lose is about S${x['max_loss_sgd']:,.0f}. Hold {x['hold']}.",
                               sell_if=x["sell_if"]))
     else:

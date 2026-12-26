@@ -1,0 +1,67 @@
+name: Live ideas feed
+
+# Every 20 minutes on weekdays; each run checks only the markets open now (US, Singapore, China A)
+# and refreshes site/data/feed.json, so the dashboard shows new Buy ideas within about 20 minutes.
+# Minutes 7/27/47 avoid the top of the hour, when GitHub most often delays or skips scheduled runs.
+on:
+  schedule:
+    - cron: "7,27,47 * * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    outputs:
+      markets: ${{ steps.open.outputs.markets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Which markets are open
+        id: open
+        run: |
+          m="$(python3 pipeline/feed.py --open)"
+          if [ -z "$m" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="US SG CN"; fi
+          echo "Open now: ${m:-none}"; echo "markets=$m" >> "$GITHUB_OUTPUT"
+      - name: Scan with the latest prices
+        if: steps.open.outputs.markets != ''
+        run: |
+          pip install -q "pandas>=2.2" numpy
+          for m in ${{ steps.open.outputs.markets }}; do
+            if grep -q -- "--market" pipeline/picks.py; then python3 -W ignore pipeline/picks.py --market "$m"; fi
+          done
+          grep -q -- "--market" pipeline/picks.py || python3 -W ignore pipeline/picks.py
+          python3 pipeline/feed.py --markets "$(echo '${{ steps.open.outputs.markets }}' | tr ' ' ',')"
+      - name: Save the feed
+        if: steps.open.outputs.markets != ''
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add site/data/feed.json site/data/picks.json
+          git diff --cached --quiet || git commit -m "Feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
+      - if: steps.open.outputs.markets != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: scan
+    if: needs.scan.outputs.markets != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
