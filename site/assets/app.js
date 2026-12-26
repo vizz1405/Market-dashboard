@@ -28,7 +28,7 @@
   const setTheme = (t) => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
   try { setTheme(localStorage.getItem("theme")); } catch (e) {}
   themeBtn.addEventListener("click", () => {
-    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = document.documentElement.dataset.theme !== "light";
     const t = dark ? "light" : "dark"; setTheme(t);
     try { localStorage.setItem("theme", t); } catch (e) {}
     route();
@@ -151,7 +151,7 @@
   }));
 
   // ---------- views ----------
-  async function viewToday() {
+  async function todayRest() {
     const o = await load("overview.json");
     const plan = o.plan;
     const inC = plan.filter((p) => p.signal), outC = plan.filter((p) => !p.signal);
@@ -160,10 +160,9 @@
     if (inC.length) lede += `<b>${inC.map((p) => p.label).join(" and ")}</b> ${inC.length > 1 ? "say" : "says"} hold`;
     if (inC.length && close.some((c) => c.signal)) lede += `, but only ${pc(Math.abs(close.find((c) => c.signal).gap), 1, false)} above ${close.find((c) => c.signal).label === "US" ? "its" : "the"} line`;
     if (outC.length) lede += `${inC.length ? ". " : ""}<b>${outC.map((p) => p.label).join(" and ")}</b> ${outC.length > 1 ? "say" : "says"} sell, stay in cash`;
-    lede += `. Buy and sell signals lock in at the <b>${dm(o.next_decision)}</b> close, ${daysTo(o.next_decision)} days away. New money still goes in every month.`;
+    lede += `. These market rules decide when to move holdings in that market to cash, at the <b>${dm(o.next_decision)}</b> close, ${daysTo(o.next_decision)} days away.`;
     const gen = new Date(o.generated);
-    let h = `<section class="hero"><p class="eyebrow">Closes to ${dmy(o.as_of)} · updated ${gen.toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
-      <h1>Today</h1><p class="lede">${lede}</p></section>`;
+    let h = `<h2 class="rv">Market trend</h2><p class="sub rv" style="margin:-6px 2px 14px">${lede}</p>`;
     h += `<div class="grid g3">` + plan.map((p) => `
       <a class="card link" href="#/market/${p.key}">
         <div class="card-h"><div><h3>${esc(p.label)} holdings</h3><p class="sub">${esc(p.market)} · ${esc(p.rule)}</p></div>${pill(p.signal)}</div>
@@ -173,33 +172,7 @@
         <p class="sub">${p.gap >= 0 ? `${pc(p.gap, 1, false)} above the line.` : `${pc(Math.abs(p.gap), 1, false)} below the line.`} ${p.signal ? (p.gap >= 0 ? "A close under it means sell to cash." : "") : (p.gap < 0 ? "A close over it means buy back." : "")}</p>
       </a>`).join("") + `</div>`;
     h += `<div id="mineBanner" style="margin-top:16px"></div>`;
-    try {
-      const [sw, dtd, pl, wl] = await Promise.all([load("swing.json"), load("daytrade/today.json"), load("plan.json"), load("watchlist.json")]);
-      const ym = new Date().toISOString().slice(0, 7);
-      const wlBuy = wl.tickers.filter((t) => t.status === "Entry").map((t) => t.ticker);
-      const dayTxt = dtd.pick ? `Buy <b>${dtd.pick.symbol}</b> tonight, sell by 12:55 AM.` : dtd.trades && dtd.trades.some((t) => t.status === "open") ? `Holding ${dtd.trades.find((t) => t.status === "open").symbol}.` : `Picked live from 10:35 PM SGT on trading nights.`;
-      const pk = await load("picks.json").catch(() => null);
-      let wkTxt, moTxt, wkChip, moChip;
-      if (pk) {
-        const wk = pk.weeks.slice(0, 3), mb = pk.months.filter((m) => m.action === "Buy").slice(0, pk.budget.months_new_per_month);
-        wkChip = `${pk.weeks.length} new`;
-        wkTxt = wk.length ? wk.map((x) => `<b>${esc(x.ticker)}</b> about S$${x.size_sgd} (${x.shares} sh), most loss S$${Math.round(x.max_loss_sgd)}`).join("<br>") + `<br>Buy at the next open. Sell on a close below the 50-day average.`
-          : pk.market.spy_above_200d ? "No 50-day breakout today." : "No buys: the S&P 500 is below its 200-day average.";
-        moChip = pk.market.months_buy_day ? "Buy days" : "Next: start of month";
-        moTxt = !pk.market.spy_above_10m ? "No buys: the S&P 500 is below its 10-month average."
-          : mb.length ? mb.map((x) => `<b>${esc(x.ticker)}</b> S$${x.size_sgd} (${x.shares} sh)`).join("<br>") + `<br>Most loss S$25 each. Sell at a month-end when it drops out of the leaders.`
-          : `Buys open in the first 5 trading days of each month. Leaders now: ${pk.months.slice(0, 3).map((x) => `<b>${esc(x.ticker)}</b>`).join(", ")}.`;
-      } else {
-        wkChip = `${sw.new.length} new`; moChip = "Watchlist";
-        wkTxt = sw.new.length ? `Buy at the next open: <b>${sw.new.join(", ")}</b>. Sell if down 15%, otherwise after about 3 months.` : "No bull flag today.";
-        moTxt = wlBuy.length ? `Watchlist buys: <b>${wlBuy.join(", ")}</b>.` : "No watchlist name is a buy yet.";
-      }
-      h += `<h2>Buy today</h2>${pk ? `<p class="sub" style="margin:-6px 2px 12px">Sized for S$${pk.budget.monthly_sgd} a month and at most S$${pk.budget.max_loss_sgd} lost on any one trade. US stocks on POEMS.</p>` : ""}<div class="grid g3">
-        <a class="card link" href="#/trade"><div class="card-h"><div><h3>Day trade</h3><p class="sub">Hold for hours</p></div><span class="chip">Paper</span></div><p class="sub" style="margin:0">${dayTxt}</p></a>
-        <a class="card link" href="${pk ? "#/picks" : "#/trade/swing"}"><div class="card-h"><div><h3>Weeks</h3><p class="sub">Hold about ${pk ? "4 to 7 weeks" : "3 months"}</p></div><span class="chip">${wkChip}</span></div><p class="sub" style="margin:0">${wkTxt}</p></a>
-        <a class="card link" href="${pk ? "#/picks" : "#/watch"}"><div class="card-h"><div><h3>Months</h3><p class="sub">Hold for months</p></div><span class="chip">${moChip}</span></div><p class="sub" style="margin:0">${moTxt}</p></a></div><p class="small muted" style="margin:10px 2px 0">Bought or sold on POEMS? Log it in <a href="#/mine">My trades</a>. It is locked with your passphrase, and your Buy, Hold and Sell notes appear there each morning.</p>`;
-    } catch (e) { console.warn(e); }
-    h += `<h2>Alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
+    h += `<h2>Trend alerts</h2><div class="card">` + (o.alerts.length ? o.alerts.map((a) => `<div class="alert ${a.level}"><i></i><div><b>${esc(a.title)}</b><p>${esc(a.body)}</p></div></div>`).join("") : `<p class="sub">Nothing close to a flip.</p>`) + `</div>`;
     if (o.watch) {
       const w = o.watch;
       h += `<h2>Watchlist</h2><a class="card link" href="#/watch"><div class="card-h"><div><h3>${w.entry.length ? `${w.entry.length} to buy now` : "Nothing to buy yet"}</h3>
@@ -643,12 +616,121 @@
     return h;
   }
 
+  // ---------- live ideas feed ----------
+  const MK = { US: "US", SG: "Singapore", CN: "China" };
+  function gateNote(k, m, n) {
+    const g = m.gate || {}, nm = m.gate_name || "the index", st = m.setups || [], out = [];
+    if (st.includes("weeks") && g.above_200d === false) out.push(`weeks buys wait for ${nm} to close above its 200-day average`);
+    if (st.includes("months") && g.above_10m === false) out.push(`months buys wait for ${nm} to close a month above its 10-month average`);
+    if (!out.length && st.includes("months") && !g.months_buy_day && !st.includes("weeks")) out.push("months buys open in the first 5 trading days of the month");
+    if (!out.length) out.push("no stock passes the rules right now");
+    return `<b>${esc(m.name)}:</b> ${n ? `${n} to buy.` : out.join("; ") + "."}`;
+  }
+  const CUR = { USD: "$", SGD: "S$", CNY: "¥", HKD: "HK$" };
+  const ago = (iso) => { if (!iso) return "never"; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const SEEN = "feed.seen";
+  const seenGet = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN) || "[]")); } catch (e) { return new Set(); } };
+  const seenSet = (ids) => { try { localStorage.setItem(SEEN, JSON.stringify([...ids].slice(-500))); } catch (e) {} };
+  const buyKey = (i) => i.id + "@" + (i.buy_since || "");
+  let feedFilter = "all";
+  function newIdeas(f) { const seen = seenGet(); return f.ideas.filter((i) => i.action === "Buy" && !seen.has(buyKey(i))); }
+  function ideaCard(i, isNew) {
+    const [a, b] = i.hold_days || [20, 40], max = 180, cur = CUR[i.ccy] || "$";
+    const holdTxt = i.hold || (a < 40 ? `about ${Math.round(a / 5)} to ${Math.round(b / 5)} weeks` : `months`);
+    return `<article class="card idea rv ${isNew ? "isnew" : ""}" data-m="${esc(i.market)}" data-s="${esc(i.setup)}">
+      <div class="idea-top"><div><h3>${esc(i.ticker)}</h3><div class="nm">${esc(i.name || "")}${i.name ? " · " : ""}${esc(MK[i.market] || i.market)} · ${i.setup === "months" ? "Months" : "Weeks"}</div></div>
+        ${isNew ? `<span class="flag new">NEW</span>` : i.action === "Buy" ? `<span class="pill in">Buy</span>` : `<span class="flag">LEADER</span>`}</div>
+      <div class="holdbar"><div class="lab"><span>Hold</span><b>${esc(holdTxt)}</b></div><div class="trk"><i style="left:${(Math.min(a, max) / max * 100).toFixed(1)}%;width:${Math.max(3, (Math.min(b, max) - Math.min(a, max)) / max * 100).toFixed(1)}%"></i></div></div>
+      <div class="kv"><div><span>Buy about</span><b>S$${i.size_sgd != null ? Math.round(i.size_sgd) : "–"}</b></div><div><span>${i.lot > 1 ? "Shares (lots)" : "Shares"}</span><b>${i.shares ?? "–"}</b></div><div><span>Most loss</span><b>S$${i.max_loss_sgd != null ? Math.round(i.max_loss_sgd) : "–"}</b></div></div>
+      <p>${i.action === "Buy" ? `<b style="color:var(--text)">Buy at the next open</b>${i.close != null ? ` near ${cur}${nf(i.close)}` : ""}. ` : "Buys open at the start of the month. "}${esc(i.why)}</p>
+      <p class="sellif">${esc(i.sell_if)}${i.stop ? ` Stop about ${cur}${nf(i.stop)}.` : ""}${i.too_big ? " One lot costs more than S$500, so this one is shown for watching only." : ""}</p>
+      <p class="small muted" style="margin:0">${i.action === "Buy" ? "On the list since " + ago(i.buy_since || i.first_seen) : "Leader since " + ago(i.first_seen)}</p></article>`;
+  }
+  async function viewFeed() {
+    let f = null; try { f = await load("feed.json"); } catch (e) {}
+    const rest = await todayRest();
+    if (!f) return `<section class="fhero"><span class="live off"><i></i>Feed starting</span><h1>The feed starts with the next market open.</h1></section>` + rest;
+    const fresh = newIdeas(f), freshIds = new Set(fresh.map(buyKey));
+    const buys = f.ideas.filter((i) => i.action === "Buy"), anyOpen = Object.values(f.markets).some((m) => m.open);
+    const lastAt = Object.values(f.markets).map((m) => m.checked && m.checked.at).filter(Boolean).sort().pop();
+    const head = buys.length ? (fresh.length ? `<em>${fresh.length} new</em> ${fresh.length === 1 ? "idea" : "ideas"} to buy.` : `<em>${buys.length}</em> ${buys.length === 1 ? "stock" : "stocks"} worth buying now.`) : `Nothing worth buying <em>right now</em>.`;
+    let h = `<section class="fhero"><span class="live ${anyOpen ? "" : "off"}"><i></i>${anyOpen ? "Watching live" : "Markets closed"} · checked ${ago(lastAt)}</span>
+      <h1>${head}</h1>
+      <p class="lede">US, Singapore and China stocks that match the rules, each with how long to hold and how much to buy. Sized for S$${f.budget.monthly_sgd || 500} a month, so no single trade can lose more than S$${f.budget.max_loss_sgd || 25}.</p>
+      <div class="mstat">${Object.entries(f.markets).map(([k, m]) => `<span><i class="dot ${m.open ? "on" : ""}"></i><b>${esc(MK[k])}</b> ${m.open ? "open" : "closed"} · ${m.checked ? "checked " + ago(m.checked.at) : "starting soon"}</span>`).join("")}</div></section>`;
+    if (buys.length) { const L = buys.map((i) => `<a href="#/feed" data-jump="${esc(i.id)}">${esc(i.ticker)}<small class="${freshIds.has(buyKey(i)) ? "g" : ""}">${esc(MK[i.market])} · ${i.setup === "months" ? "months" : "weeks"}</small></a>`).join(""); h += `<div class="marq" aria-hidden="true"><div class="marq-in">${L}${L}</div></div>`; }
+    h += `<div id="mineBanner" style="margin-top:16px"></div>`;
+    const mk = [...new Set(f.ideas.map((i) => i.market))];
+    h += `<h2 class="rv">Ideas</h2><div class="ftools" role="group" aria-label="Filter ideas">
+      ${[["all", "All"], ...mk.map((m) => [m, MK[m]]), ["weeks", "Weeks"], ["months", "Months"]].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${feedFilter === k}">${esc(l)}</button>`).join("")}
+      <span class="sp"></span><button type="button" class="bell" id="bell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span>${typeof Notification !== "undefined" && Notification.permission === "granted" ? "Alerts on" : "Turn on alerts"}</span></button></div>`;
+    h += buys.length ? `<div class="feed" id="feedGrid">${buys.map((i) => ideaCard(i, freshIds.has(buyKey(i)))).join("")}</div>`
+      : `<div class="card empty-feed"><h3>No stock passes the Buy rules right now.</h3><p class="sub">That usually means the market is falling. The feed checks again about every 20 minutes while a market is open.</p></div>`;
+    const leaders = f.ideas.filter((i) => i.action !== "Buy");
+    if (leaders.length) h += `<h2 class="rv">Coming up: month leaders</h2><p class="sub rv" style="margin:-6px 2px 14px">These lead on 12-month return. Buys open in the first 5 trading days of each month, up to 3 a month at S$${f.budget.months_size_sgd || 100} each, held for months.</p>
+      <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Stock</th><th>Market</th><th class="r">Last</th><th class="r">Buy</th><th class="r">Sell below</th><th class="hide-sm">Why</th></tr></thead><tbody>${leaders.map((i) => `<tr data-m="${esc(i.market)}" data-s="${esc(i.setup)}"><td><b>${esc(i.ticker)}</b></td><td>${esc(MK[i.market])}</td><td class="r">${CUR[i.ccy] || "$"}${nf(i.close)}</td><td class="r">S$${Math.round(i.size_sgd)}</td><td class="r">${i.stop ? (CUR[i.ccy] || "$") + nf(i.stop) : "–"}</td><td class="small muted hide-sm">${esc(i.why)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    h += `<div class="card rv" style="margin-top:14px"><ul class="keys">${Object.entries(f.markets).map(([k, m]) => `<li>${gateNote(k, m, buys.filter((i) => i.market === k).length)}</li>`).join("")}</ul></div>`;
+    if (f.gone && f.gone.length) h += `<h2 class="rv">Dropped off</h2><div class="card rv"><p class="sub" style="margin:0">${f.gone.slice(0, 12).map((g) => `<b>${esc(g.ticker)}</b> ${esc(MK[g.market])} (${ago(g.gone_at)})`).join(" · ")}. If you bought one of these, keep following its sell rule in My trades.</p></div>`;
+    h += `<p class="small muted" style="margin-top:12px">Log what you buy on POEMS in <a href="#/mine">My trades</a> to get Hold and Sell notes. <a href="#/picks">How the rules work</a>.</p>`;
+    // the new ideas have been shown: remember them so the next alert is only about later ones
+    setTimeout(() => { const s2 = seenGet(); f.ideas.filter((i) => i.action === "Buy").forEach((i) => s2.add(buyKey(i))); seenSet(s2); setBadge(0); }, 4000);
+    return h + rest;
+  }
+  function bindFeed() {
+    const g = document.getElementById("feedGrid");
+    document.querySelectorAll(".ftools [data-f]").forEach((b) => b.onclick = () => {
+      feedFilter = b.dataset.f; document.querySelectorAll(".ftools [data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      document.querySelectorAll("#app .idea, #app tr[data-m]").forEach((c) => { c.hidden = !(feedFilter === "all" || c.dataset.m === feedFilter || c.dataset.s === feedFilter); });
+    });
+    if (feedFilter !== "all") { const b = document.querySelector(`.ftools [data-f="${feedFilter}"]`); b && b.click(); }
+    const bell = document.getElementById("bell");
+    if (bell) bell.onclick = async () => {
+      if (typeof Notification === "undefined") { toast("This browser can't show alerts. On iPhone, add the dashboard to your Home Screen first.", null); return; }
+      const r = await Notification.requestPermission(); bell.querySelector("span").textContent = r === "granted" ? "Alerts on" : "Alerts blocked";
+      if (r === "granted") toast("You'll get an alert here whenever a new buy idea appears, while the dashboard is open.", null);
+    };
+    document.querySelectorAll("[data-jump]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const c = [...document.querySelectorAll(".idea")].find((x) => x.querySelector("h3").textContent === a.firstChild.textContent); c && c.scrollIntoView({ behavior: "smooth", block: "center" }); });
+  }
+  // alerts: badge, toast and a system notification when new ideas arrive while the dashboard is open
+  function setBadge(n) {
+    const a = document.querySelector('.tabs a[data-tab="feed"]'); if (!a) return;
+    let b = a.querySelector(".badge"); if (!n) { b && b.remove(); document.title = "Market Phases"; return; }
+    if (!b) { b = document.createElement("span"); b.className = "badge"; a.appendChild(b); } b.textContent = n; document.title = `(${n}) Market Phases`;
+  }
+  let toastTimer;
+  function toast(html, action) {
+    let t = document.getElementById("toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.innerHTML = `<span>${html}</span>${action ? `<button type="button">${action}</button>` : ""}`;
+    const btn = t.querySelector("button"); if (btn) btn.onclick = () => { t.classList.remove("show"); location.hash = "#/feed"; route(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    requestAnimationFrame(() => t.classList.add("show")); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 9000);
+  }
+  let lastGen = null;
+  async function pollFeed(first) {
+    let f; try { f = await fetch("data/feed.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()); } catch (e) { return; }
+    const fresh = newIdeas(f), onFeed = (location.hash || "#/feed").startsWith("#/feed") || location.hash === "" || location.hash === "#/";
+    if (lastGen && f.generated !== lastGen) { cache["feed.json"] = Promise.resolve(f); if (onFeed && !fresh.length) route(); }
+    lastGen = f.generated;
+    if (!fresh.length) return;
+    const names = fresh.slice(0, 4).map((i) => `${i.ticker} (${MK[i.market]})`).join(", ");
+    if (!onFeed || !first) { setBadge(fresh.length); toast(`<b>${fresh.length} new buy ${fresh.length === 1 ? "idea" : "ideas"}:</b> ${esc(names)}`, "See"); }
+    if (!first && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try { const reg = await navigator.serviceWorker?.getRegistration(); const body = fresh.slice(0, 4).map((i) => `${i.ticker} · ${MK[i.market]} · hold ${i.hold || ""}`).join("\n");
+        if (reg) reg.showNotification(`${fresh.length} new buy ${fresh.length === 1 ? "idea" : "ideas"}`, { body, tag: "feed", icon: "assets/icon-180.png" }); else new Notification(`${fresh.length} new buy ideas`, { body }); } catch (e) {}
+    }
+    try { navigator.setAppBadge && navigator.setAppBadge(fresh.length); } catch (e) {}
+  }
+  setInterval(() => { if (document.visibilityState === "visible") pollFeed(false); }, 4 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pollFeed(false); });
+  // reveal on scroll
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;
+  function reveal() { document.querySelectorAll("#app h2, #app .card, #app .rv").forEach((el) => { el.classList.add("rv"); io ? io.observe(el) : el.classList.add("in"); }); }
+
   // ---------- real-money picks (picks.json) ----------
   async function viewPicks() {
     const p = await load("picks.json"), r = p.rules;
     const row = (x) => `<tr><td><b>${esc(x.ticker)}</b>${x.rank ? ` <span class="small muted">#${x.rank}</span>` : ""}</td><td class="r">${usd(x.close)}</td><td class="r">S$${x.size_sgd}</td><td class="r">${x.shares}</td><td class="r">S$${Math.round(x.max_loss_sgd)}</td><td>${x.action === "Buy" ? "Buy" : "Leader"}</td></tr>`;
     const tbl = (L) => `<div class="scroll"><table class="tbl"><thead><tr><th>Stock</th><th class="r">Close</th><th class="r">Buy</th><th class="r">Shares</th><th class="r">Most loss</th><th>Plan</th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div>`;
-    let h = `<a class="back" href="#/today">‹ Today</a><section class="hero"><p class="eyebrow">Closes to ${dmy(p.as_of)} · S$${p.budget.monthly_sgd} a month · most loss S$${p.budget.max_loss_sgd} a trade</p><h1>Buy, Hold, Sell picks</h1>
+    let h = `<a class="back" href="#/feed">‹ Feed</a><section class="hero"><p class="eyebrow">Closes to ${dmy(p.as_of)} · S$${p.budget.monthly_sgd} a month · most loss S$${p.budget.max_loss_sgd} a trade</p><h1>Buy, Hold, Sell picks</h1>
       <p class="lede">Two ways to hold, each sized so one bad trade costs at most S$${p.budget.max_loss_sgd}. <b>Weeks</b> buys fresh 50-day highs and holds about 4 to 7 weeks. <b>Months</b> buys the 12-month leaders and checks them each month-end.</p></section>`;
     h += `<h2>Weeks</h2><div class="card">${p.weeks.length ? tbl(p.weeks) : `<p class="sub" style="margin:0 0 12px">${p.market.spy_above_200d ? "No stock made a 50-day closing high today." : "No buys while the S&P 500 is below its 200-day average."}</p>`}
       ${keys([`<b>Buy:</b> ${esc(r.weeks.buy)}`, `<b>Sell:</b> ${esc(r.weeks.sell)}`, `<b>Size:</b> ${esc(r.weeks.size)}`, `<b>Tested:</b> ${esc(r.weeks.tested)}`])}</div>`;
@@ -661,14 +743,14 @@
 
   async function viewPlan() {
     const [p, o] = await Promise.all([load("plan.json"), load("overview.json")]);
-    let h = `<section class="hero"><p class="eyebrow">${esc(p.budget)}</p><h1>Plan</h1><p class="lede">Buy every month. Let the trend rules decide only when to step aside into SGD cash.</p></section>`;
+    let h = `<section class="hero"><p class="eyebrow">${esc(p.budget)}</p><h1>Plan</h1><p class="lede">Buy from the feed with S$500 a month, never risking more than S$25 on one trade. Each idea says how long to hold. Market trend rules decide when to step aside into SGD cash.</p></section>`;
     h += `<div class="grid g3">${o.plan.map((x) => `<a class="card link" href="#/market/${x.key}"><div class="card-h"><div><h3>${x.label}</h3><p class="sub">${esc(x.market)} · ${esc(x.rule)}</p></div>${pill(x.signal)}</div>
       <p class="sub">${x.signal ? "Hold. Sell to cash if the" : "Stay in cash. Buy back if the"} ${dm(x.month_end)} close is ${x.signal ? "below" : "above"} <b class="num">${nf(x.level)}</b>.</p></a>`).join("")}</div>`;
     h += `<h2>Rules</h2><div class="grid g2">${p.rules.map((r) => `<div class="card"><h3>${esc(r.title)}</h3><p class="sub" style="font-size:16px">${esc(r.text)}</p></div>`).join("")}</div>`;
 
     h += `<h2>Daily routine</h2><div class="card">${keys([
       `This dashboard refreshes at <b>7:35 AM Singapore time, Tuesday to Saturday</b>, after the US close.`,
-      `Check <a href="#/today">Today</a>: a red alert means a rule is within 2% of its line or has crossed it.`,
+      `Check <a href="#/feed">Today</a>: a red alert means a rule is within 2% of its line or has crossed it.`,
       `Act only on the month-end close. The rule decides, then trade on the next trading day.`,
       esc(p.fees),
     ])}</div>`;
@@ -678,8 +760,9 @@
   // ---------- router ----------
   async function route() {
     destroyCharts();
-    const parts = (location.hash.replace(/^#\/?/, "") || "today").split("/");
-    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", trade: "trade", mine: "mine", picks: "today" }[parts[0]] || "today";
+    let parts = (location.hash.replace(/^#\/?/, "") || "feed").split("/");
+    if (parts[0] === "today" || parts[0] === "trade") parts = ["feed"];  // day trading left the dashboard on 26 Dec 2026
+    const tab = { market: "markets", research: "research", plan: "plan", markets: "markets", watch: "watch", mine: "mine", picks: "feed" }[parts[0]] || "feed";
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     try {
       let html;
@@ -690,13 +773,13 @@
       else if (parts[0] === "plan") html = await viewPlan();
       else if (parts[0] === "watch" && parts[1]) html = await viewWatchTicker(decodeURIComponent(parts[1]));
       else if (parts[0] === "watch") html = await viewWatch();
-      else if (parts[0] === "trade" && parts[1] === "swing") html = await viewSwing();
-      else if (parts[0] === "trade") html = await viewTrade();
       else if (parts[0] === "picks") html = await viewPicks();
       else if (parts[0] === "mine") { $app.innerHTML = `<div id="mine"></div>`; await window.Mine.mount(document.getElementById("mine")); return; }
-      else html = await viewToday();
+      else html = await viewFeed();
       $app.innerHTML = html;
-      if (!parts[0] || parts[0] === "today") window.Mine?.banner().then((b) => { const el = document.getElementById("mineBanner"); if (el && b) el.innerHTML = b; });
+      reveal();
+      if (parts[0] === "feed") bindFeed();
+      if (parts[0] === "feed") window.Mine?.banner().then((b) => { const el = document.getElementById("mineBanner"); if (el && b) el.innerHTML = b; });
     } catch (e) {
       console.error(e);
       $app.innerHTML = `<section class="hero"><h1>Couldn't load</h1><p class="lede">${esc(e.message)}. Check your connection and refresh.</p></section>`;
@@ -704,6 +787,6 @@
   }
   let lastHash = location.hash;
   window.addEventListener("hashchange", () => { const scroll = lastHash.split("/")[1] !== location.hash.split("/")[1] || true; lastHash = location.hash; route().then(() => scroll && window.scrollTo(0, 0)); });
-  route();
+  route().then(() => pollFeed(true));
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

@@ -1,8 +1,8 @@
 name: Day trading paper account
 
+# Day trading was taken off the dashboard (Vizz, 26 Dec 2026: "i dont prefer day trading").
+# The schedule is off; the ledger in daytrade/ is kept. Run by hand only.
 on:
-  schedule:
-    - cron: "*/10 13-17 * * 1-5"   # every 10 min across the US morning (script skips times outside 9:35 AM-12:10 PM New York)
   workflow_dispatch:
 
 permissions:
