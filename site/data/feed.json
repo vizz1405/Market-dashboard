@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T01:55:16Z",
+ "generated": "2026-12-28T06:04:07Z",
  "budget": {
   "monthly_sgd": 500,
   "max_loss_sgd": 25.0,
@@ -58,10 +58,10 @@
   },
   "SG": {
    "name": "Singapore",
-   "open": false,
+   "open": true,
    "checked": {
-    "at": "2026-12-26T01:55:16Z",
-    "as_of": "2026-12-24"
+    "at": "2026-12-28T06:04:07Z",
+    "as_of": "2026-12-28"
    },
    "gate_name": "the Straits Times Index",
    "gate": {
@@ -586,8 +586,8 @@
    "as_of": "2026-12-24"
   },
   "SG": {
-   "at": "2026-12-26T01:55:16Z",
-   "as_of": "2026-12-24"
+   "at": "2026-12-28T06:04:07Z",
+   "as_of": "2026-12-28"
   },
   "CN": {
    "at": "2026-12-26T01:55:16Z",

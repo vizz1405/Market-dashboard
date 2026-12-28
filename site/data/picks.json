@@ -1,7 +1,7 @@
 {
  "as_of": "2026-12-24",
- "generated": "2026-12-26T03:18:28Z",
- "usd_sgd": 1.2987,
+ "generated": "2026-12-28T06:04:07Z",
+ "usd_sgd": 1.3008,
  "budget": {
   "monthly_sgd": 500,
   "max_loss_sgd": 25.0,
@@ -522,8 +522,8 @@
    ]
   },
   "SG": {
-   "as_of": "2026-12-24",
-   "open": false,
+   "as_of": "2026-12-28",
+   "open": true,
    "gate": "^STI",
    "gate_above_200d": false,
    "gate_above_10m": false,
