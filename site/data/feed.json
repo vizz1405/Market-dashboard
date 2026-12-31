@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T03:54:38Z",
+ "generated": "2026-12-31T20:03:24Z",
  "budget": {
   "monthly_sgd": 500,
   "max_loss_sgd": 25.0,
@@ -40,10 +40,10 @@
  "markets": {
   "US": {
    "name": "United States",
-   "open": false,
+   "open": true,
    "checked": {
-    "at": "2026-12-30T18:06:46Z",
-    "as_of": "2026-12-30"
+    "at": "2026-12-31T20:03:24Z",
+    "as_of": "2026-12-31"
    },
    "gate_name": "the S&P 500",
    "gate": {
@@ -58,7 +58,7 @@
   },
   "SG": {
    "name": "Singapore",
-   "open": true,
+   "open": false,
    "checked": {
     "at": "2026-12-31T03:54:38Z",
     "as_of": "2026-12-31"
@@ -75,10 +75,10 @@
   },
   "CN": {
    "name": "China (US-listed)",
-   "open": false,
+   "open": true,
    "checked": {
-    "at": "2026-12-30T18:06:46Z",
-    "as_of": "2026-12-30"
+    "at": "2026-12-31T20:03:24Z",
+    "as_of": "2026-12-31"
    },
    "gate_name": "the S&P 500",
    "gate": {
@@ -99,25 +99,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 259.24,
+   "close": 252.3,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.2962,
+   "shares": 0.304,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 194.43,
+   "stop": 189.23,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 1 of 73 by 12-month return (+753%), above its 200-day average.",
    "too_big": false,
    "id": "US:MRNA:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "HPE",
@@ -126,25 +126,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 49.4,
+   "close": 48.49,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 1.5543,
+   "shares": 1.5816,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 37.05,
+   "stop": 36.37,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 2 of 73 by 12-month return (+156%), above its 200-day average.",
    "too_big": false,
    "id": "US:HPE:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "BB",
@@ -153,25 +153,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 14.46,
+   "close": 14.19,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 5.3092,
+   "shares": 5.4064,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 10.85,
+   "stop": 10.64,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 3 of 73 by 12-month return (+106%), above its 200-day average.",
    "too_big": false,
    "id": "US:BB:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "CRWD",
@@ -180,25 +180,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 276.47,
+   "close": 269.05,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.2777,
+   "shares": 0.285,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 207.35,
+   "stop": 201.79,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 4 of 73 by 12-month return (+97%), above its 200-day average.",
    "too_big": false,
    "id": "US:CRWD:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "PANW",
@@ -207,25 +207,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 528.79,
+   "close": 514.32,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.1452,
+   "shares": 0.1491,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 396.59,
+   "stop": 385.74,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 5 of 73 by 12-month return (+92%), above its 200-day average.",
    "too_big": false,
    "id": "US:PANW:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "TXN",
@@ -234,25 +234,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 287.64,
+   "close": 282.01,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.2669,
+   "shares": 0.2719,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 215.73,
+   "stop": 211.51,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 6 of 73 by 12-month return (+83%), above its 200-day average.",
    "too_big": false,
    "id": "US:TXN:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "COP",
@@ -261,25 +261,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 139.2,
+   "close": 139.26,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.5516,
+   "shares": 0.5507,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 104.4,
+   "stop": 104.44,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 7 of 73 by 12-month return (+78%), above its 200-day average.",
    "too_big": false,
    "id": "US:COP:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "TGT",
@@ -288,25 +288,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 159.43,
+   "close": 156.24,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.4816,
+   "shares": 0.4908,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 119.57,
+   "stop": 117.18,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 8 of 73 by 12-month return (+75%), above its 200-day average.",
    "too_big": false,
    "id": "US:TGT:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "XOM",
@@ -315,25 +315,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 162.11,
+   "close": 162.91,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 0.4736,
+   "shares": 0.4708,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 121.58,
+   "stop": 122.18,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 9 of 73 by 12-month return (+65%), above its 200-day average.",
    "too_big": false,
    "id": "US:XOM:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   },
   {
    "ticker": "ETSY",
@@ -342,25 +342,25 @@
    "market": "US",
    "setup": "months",
    "action": "Leader",
-   "close": 71.04,
+   "close": 70.61,
    "ccy": "USD",
    "lot": 1,
    "size_sgd": 100.0,
-   "shares": 1.0809,
+   "shares": 1.086,
    "max_loss_sgd": 25.0,
    "hold": "months, checked at each month-end",
    "hold_days": [
     60,
     365
    ],
-   "stop": 53.28,
+   "stop": 52.96,
    "sell_if": "Sell at a month-end close outside the top 25 or below its 200-day average, or when the S&P 500 closes a month below its 10-month average. Sell any day it closes 25% below your buy price.",
    "why": "Rank 10 of 73 by 12-month return (+64%), above its 200-day average.",
    "too_big": false,
    "id": "US:ETSY:months",
    "first_seen": "2026-12-26T01:39:21Z",
    "buy_since": null,
-   "last_seen": "2026-12-30T18:06:46Z"
+   "last_seen": "2026-12-31T20:03:24Z"
   }
  ],
  "gone": [
@@ -815,16 +815,16 @@
  ],
  "checked": {
   "US": {
-   "at": "2026-12-30T18:06:46Z",
-   "as_of": "2026-12-30"
+   "at": "2026-12-31T20:03:24Z",
+   "as_of": "2026-12-31"
   },
   "SG": {
    "at": "2026-12-31T03:54:38Z",
    "as_of": "2026-12-31"
   },
   "CN": {
-   "at": "2026-12-30T18:06:46Z",
-   "as_of": "2026-12-30"
+   "at": "2026-12-31T20:03:24Z",
+   "as_of": "2026-12-31"
   }
  }
 }
