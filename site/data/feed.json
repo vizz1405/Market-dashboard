@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T20:03:24Z",
+ "generated": "2027-01-01T01:21:58Z",
  "budget": {
   "monthly_sgd": 500,
   "max_loss_sgd": 25.0,
@@ -40,7 +40,7 @@
  "markets": {
   "US": {
    "name": "United States",
-   "open": true,
+   "open": false,
    "checked": {
     "at": "2026-12-31T20:03:24Z",
     "as_of": "2026-12-31"
@@ -58,9 +58,9 @@
   },
   "SG": {
    "name": "Singapore",
-   "open": false,
+   "open": true,
    "checked": {
-    "at": "2026-12-31T03:54:38Z",
+    "at": "2027-01-01T01:21:58Z",
     "as_of": "2026-12-31"
    },
    "gate_name": "the Straits Times Index",
@@ -75,7 +75,7 @@
   },
   "CN": {
    "name": "China (US-listed)",
-   "open": true,
+   "open": false,
    "checked": {
     "at": "2026-12-31T20:03:24Z",
     "as_of": "2026-12-31"
@@ -819,7 +819,7 @@
    "as_of": "2026-12-31"
   },
   "SG": {
-   "at": "2026-12-31T03:54:38Z",
+   "at": "2027-01-01T01:21:58Z",
    "as_of": "2026-12-31"
   },
   "CN": {
